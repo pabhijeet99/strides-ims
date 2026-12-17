@@ -1,0 +1,125 @@
+package com.technoboost.controller;
+
+import com.technoboost.dto.response.ApiResponse;
+import com.technoboost.market.AnalyticsService;
+import com.technoboost.market.IntelligenceService;
+import com.technoboost.market.MarketCube.Dim;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@Tag(name = "Analytics", description = "Dashboards, portfolio, competitors, channels and market intelligence")
+@RestController
+@RequestMapping("/api/v1/analytics")
+@PreAuthorize(Roles.ANALYTICS)
+@RequiredArgsConstructor
+public class AnalyticsController {
+
+    private final AnalyticsService analytics;
+    private final IntelligenceService intelligence;
+
+    @Operation(summary = "Filter options and dataset information")
+    @GetMapping("/filters")
+    public ApiResponse<Map<String, Object>> filters() {
+        return ApiResponse.success("OK", analytics.filterOptions());
+    }
+
+    @Operation(summary = "Executive dashboard (KPIs, trends, top families, competitors, channels)")
+    @GetMapping("/dashboard")
+    public ApiResponse<AnalyticsService.Dashboard> dashboard(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.dashboard(f.toFilter()));
+    }
+
+    @GetMapping("/kpis")
+    public ApiResponse<AnalyticsService.Kpis> kpis(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.kpis(f.toFilter()));
+    }
+
+    @GetMapping("/trend/annual")
+    public ApiResponse<List<AnalyticsService.TrendPoint>> annual(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.annualTrend(f.toFilter()));
+    }
+
+    @GetMapping("/trend/monthly")
+    public ApiResponse<List<AnalyticsService.TrendPoint>> monthly(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.monthlyTrend(f.toFilter()));
+    }
+
+    @Operation(summary = "Breakdown by a dimension: FAMILY, CORPORATION, MANUFACTURER, CHANNEL, SUPER_CHANNEL, FORM, MOLECULE, MARKET_TYPE")
+    @GetMapping("/breakdown/{dim}")
+    public ApiResponse<List<AnalyticsService.NamedValue>> breakdown(@PathVariable String dim, @ModelAttribute MarketFilterParams f) {
+        Dim d;
+        try {
+            d = Dim.valueOf(dim.toUpperCase().replace('-', '_'));
+        } catch (IllegalArgumentException e) {
+            throw new com.technoboost.exception.BadRequestException("Unknown dimension " + dim);
+        }
+        if (d == Dim.SKU) throw new com.technoboost.exception.BadRequestException("Use the record explorer for SKU level data");
+        return ApiResponse.success("OK", analytics.breakdown(f.toFilter(), d));
+    }
+
+    @GetMapping("/lifecycle")
+    public ApiResponse<Map<String, Long>> lifecycle(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.lifecycle(f.toFilter()));
+    }
+
+    @GetMapping("/portfolio")
+    public ApiResponse<List<AnalyticsService.FamilyRow>> portfolio(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.portfolio(f.toFilter()));
+    }
+
+    @GetMapping("/portfolio/{familyId}")
+    public ApiResponse<Map<String, Object>> family(@PathVariable long familyId, @ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.family(familyId, f.toFilter()));
+    }
+
+    @GetMapping("/corporations")
+    public ApiResponse<List<AnalyticsService.CorporationRow>> corporations(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.corporations(f.toFilter()));
+    }
+
+    @GetMapping("/corporations/{id}")
+    public ApiResponse<Map<String, Object>> corporation(@PathVariable long id, @ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.corporation(id, f.toFilter()));
+    }
+
+    @GetMapping("/channels")
+    public ApiResponse<Map<String, Object>> channels(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", analytics.channels(f.toFilter()));
+    }
+
+    @Operation(summary = "4-4-5 calendar pattern detected in the monthly data")
+    @GetMapping("/intelligence/calendar")
+    public ApiResponse<Map<String, Object>> calendar(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", intelligence.calendarPattern(f.toFilter()));
+    }
+
+    @GetMapping("/intelligence/anomalies")
+    public ApiResponse<List<IntelligenceService.Anomaly>> anomalies(@ModelAttribute MarketFilterParams f,
+                                                                    @RequestParam(defaultValue = "50") int limit) {
+        return ApiResponse.success("OK", intelligence.anomalies(f.toFilter(), Math.min(limit, 200)));
+    }
+
+    @GetMapping("/intelligence/forecast")
+    public ApiResponse<IntelligenceService.Forecast> forecast(@ModelAttribute MarketFilterParams f,
+                                                              @RequestParam(defaultValue = "false") boolean clientOnly,
+                                                              @RequestParam(defaultValue = "6") int horizon) {
+        return ApiResponse.success("OK", intelligence.forecast(f.toFilter(), clientOnly, Math.max(1, Math.min(horizon, 12))));
+    }
+
+    @GetMapping("/intelligence/risks")
+    public ApiResponse<List<IntelligenceService.Risk>> risks(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", intelligence.risks(f.toFilter()));
+    }
+
+    @PreAuthorize(Roles.IMPORT_READ)
+    @GetMapping("/data-quality")
+    public ApiResponse<Map<String, Object>> dataQuality() {
+        return ApiResponse.success("OK", intelligence.dataQuality());
+    }
+}

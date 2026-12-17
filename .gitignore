@@ -1,0 +1,6 @@
+.DS_Store
+*.log
+
+# Client data: uploaded workbooks and import storage must never be committed
+backend/data/
+*.xlsx
