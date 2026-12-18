@@ -21,26 +21,25 @@ export default function DashboardPage() {
   return (
     <>
       <PageHead title="Executive dashboard" sub={k ? `${k.periodLabel} · ${k.clientName} vs the tracked US generic market (IQVIA)` : 'Loading dataset…'} />
-      <FilterBar />
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading || !k ? <SkeletonCards n={6} /> : (
         <div className="kpis">
-          <Kpi label="Market sales (MAT)" value={money(k.marketSales)} delta={k.marketGrowthPct} deltaLabel={`vs MAT ${k.previousYear}`}
+          <Kpi icon="$" label="Market sales (MAT)" value={money(k.marketSales)} delta={k.marketGrowthPct} deltaLabel={`vs MAT ${k.previousYear}`}
                hint={k.marketCagrPct !== null ? `CAGR since first MAT: ${pct(k.marketCagrPct)}` : undefined} />
-          <Kpi label={`${k.clientName} sales`} value={money(k.clientSales)} delta={k.clientGrowthPct} deltaLabel={`vs MAT ${k.previousYear}`}
+          <Kpi icon="◆" label={`${k.clientName} sales`} value={money(k.clientSales)} delta={k.clientGrowthPct} deltaLabel={`vs MAT ${k.previousYear}`}
                hint={`Prior year ${money(k.clientSalesPrev)}`} />
-          <Kpi label="Strides value share" value={share(k.clientSharePct)} delta={k.shareChangePp} deltaFormat={pp} deltaLabel="share change" />
-          <Kpi label="Strides rank" value={k.clientRank ? `#${k.clientRank}` : '–'} hint={`of ${num(k.corporations)} corporations with sales`} onClick={() => nav('/competitors')} />
-          <Kpi label="Families led" value={`${k.familiesLed} / ${k.familiesPresent}`} hint={`${k.familiesTotal} families tracked`} onClick={() => nav('/portfolio')} />
-          <Kpi label="Avg price per unit" value={k.pricePerUnit ? `$${k.pricePerUnit.toFixed(3)}` : '–'} delta={k.priceChangePct} deltaLabel="price change"
+          <Kpi icon="%" label="Strides value share" value={share(k.clientSharePct)} delta={k.shareChangePp} deltaFormat={pp} deltaLabel="share change" />
+          <Kpi icon="#" label="Strides rank" value={k.clientRank ? `#${k.clientRank}` : '–'} hint={`of ${num(k.corporations)} corporations with sales`} onClick={() => nav('/competitors')} />
+          <Kpi icon="★" label="Families led" value={`${k.familiesLed} / ${k.familiesPresent}`} hint={`${k.familiesTotal} families tracked`} onClick={() => nav('/portfolio')} />
+          <Kpi icon="¢" label="Avg price per unit" value={k.pricePerUnit ? `$${k.pricePerUnit.toFixed(3)}` : '–'} delta={k.priceChangePct} deltaLabel="price change"
                hint={`Units ${pct(k.unitGrowthPct)} YoY`} />
         </div>
       )}
-
-      <div style={{ height: 16 }} />
+      <FilterBar />
+      <div style={{ height: 2 }} />
       <InsightStrip />
 
-      <div className="grid g2" style={{ marginTop: 16 }}>
+      <div className="grid g2" style={{ marginTop: 10 }}>
         <ChartCard title="Sales by MAT year" sub="Market and Strides, US$ — click a year to filter"
                    loading={loading} empty={!data?.annualTrend?.length}
                    actions={<Legend items={[{ label: 'Market', color: C.market }, { label: 'Strides', color: C.client }]} />}
@@ -54,7 +53,7 @@ export default function DashboardPage() {
         </ChartCard>
       </div>
 
-      <div style={{ marginTop: 16 }}>
+      <div style={{ marginTop: 10 }}>
         <ChartCard title="Monthly trend (latest 12 months)" loading={loading} empty={!data?.monthlyTrend?.length}
                    sub="IQVIA monthly data follows a 4-4-5 week calendar: Jun, Sep, Dec and Mar contain five weeks"
                    actions={<Seg value={monthly} onChange={setMonthly} options={[{ value: 'sales', label: 'Market' }, { value: 'client', label: 'Strides' }, { value: 'share', label: 'Share' }]} />}
@@ -66,7 +65,7 @@ export default function DashboardPage() {
         </ChartCard>
       </div>
 
-      <div className="grid g2" style={{ marginTop: 16 }}>
+      <div className="grid g2" style={{ marginTop: 10 }}>
         <Card title="Top product families" sub="By market size · click to drill down" bodyClass="">
           <div className="table-wrap">
             <table className="data">
@@ -88,7 +87,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid g3" style={{ marginTop: 16 }}>
+      <div className="grid g3" style={{ marginTop: 10 }}>
         <Card title="Super channels" sub="Market sales">
           {data && <RankBars data={data.superChannels} onClick={(d) => setFilters({ superChannel: String(d.id), channel: '' })} />}
         </Card>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { arrow, pct, trendClass } from '../lib/format.js'
 
 export function Card({ title, sub, actions, children, className = '', bodyClass = 'card-body' }) {
@@ -19,34 +19,51 @@ export function Card({ title, sub, actions, children, className = '', bodyClass 
   )
 }
 
+/**
+ * Page-level toolbar slot. Layout provides it; PageHead renders the slot element next to the page actions, and
+ * shared controls (the filter toggle) portal into it so every screen shows them in the same place.
+ */
+export const ToolbarSlot = createContext([null, () => {}])
+export const useToolbarSlot = () => useContext(ToolbarSlot)[0]
+
 export function PageHead({ title, sub, children }) {
+  const [, setSlot] = useContext(ToolbarSlot)
   return (
     <div className="page-head">
-      <div>
+      <div className="page-title">
         <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
+        {sub && <p title={typeof sub === 'string' ? sub : undefined}>{sub}</p>}
       </div>
       <div className="spacer" />
-      <div className="row wrap">{children}</div>
+      <div className="row page-actions">
+        <div className="page-tools" ref={setSlot} />
+        {children}
+      </div>
     </div>
   )
 }
 
-export function Kpi({ label, value, delta, deltaLabel, hint, onClick, deltaFormat = pct, invert = false }) {
-  const cls = delta === undefined ? '' : trendClass(invert ? -delta : delta)
+/** Compact KPI tile: small icon + label, then value and change on one line. Hints show as a tooltip. */
+export function Kpi({ label, value, delta, deltaLabel, hint, onClick, deltaFormat = pct, invert = false, icon }) {
+  const cls = delta === undefined || delta === null ? '' : trendClass(invert ? -delta : delta)
+  const tip = [typeof label === 'string' ? label : '', deltaLabel && delta !== undefined && delta !== null ? `${deltaFormat(delta)} ${deltaLabel}` : '', hint].filter(Boolean).join(' · ')
   return (
-    <div className={`card kpi ${onClick ? 'clickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined}
+    <div className={`card kpi ${onClick ? 'clickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} title={tip || undefined}
          tabIndex={onClick ? 0 : undefined} onKeyDown={(e) => onClick && e.key === 'Enter' && onClick()}>
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-      {delta !== undefined && (
-        <div className={`delta ${cls}`}>
-          <span aria-hidden>{arrow(delta)}</span>
-          <span>{deltaFormat(delta)}</span>
-          {deltaLabel && <span className="muted">{deltaLabel}</span>}
-        </div>
-      )}
-      {hint && <div className="hint">{hint}</div>}
+      <div className="kpi-top">
+        {icon && <span className="kpi-ico" aria-hidden>{icon}</span>}
+        <span className="label">{label}</span>
+      </div>
+      <div className="kpi-main">
+        <span className="value">{value}</span>
+        {delta !== undefined && delta !== null && (
+          <span className={`delta ${cls}`}>
+            <span aria-hidden>{arrow(delta)}</span>{deltaFormat(delta)}
+            {deltaLabel && <span className="muted dl"> {deltaLabel}</span>}
+          </span>
+        )}
+      </div>
+      {hint && <span className="sr-only">{hint}</span>}
     </div>
   )
 }
@@ -59,7 +76,7 @@ export function SkeletonCards({ n = 4 }) {
   return (
     <div className="kpis">
       {Array.from({ length: n }).map((_, i) => (
-        <div key={i} className="card kpi"><Skeleton h={12} w="50%" /><Skeleton h={26} w="70%" style={{ margin: '8px 0' }} /><Skeleton h={10} w="40%" /></div>
+        <div key={i} className="card kpi"><Skeleton h={11} w="50%" /><Skeleton h={22} w="70%" style={{ marginTop: 6 }} /></div>
       ))}
     </div>
   )

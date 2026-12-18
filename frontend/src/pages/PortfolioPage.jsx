@@ -37,13 +37,13 @@ export default function PortfolioPage() {
       </PageHead>
       <FilterBar show={['year', 'superChannel', 'channel', 'form', 'marketType']} />
       {error && <ErrorState error={error} onRetry={reload} />}
-      <div className="row wrap" style={{ marginBottom: 12 }}>
+      <div className="row wrap small" style={{ marginBottom: 6, gap: 10 }}>
         {['LEADER', 'CHALLENGER', 'FOLLOWER', 'NOT_PRESENT', 'EXITED'].map((p) => (
           <span key={p} className="row small"><Status value={p} /><b className="tnum">{counts[p] || 0}</b></span>
         ))}
       </div>
       <Card bodyClass="">
-        <DataGrid columns={cols} rows={data} initialSort={{ key: 'marketSales', desc: true }} pageSize={25}
+        <DataGrid columns={cols} rows={data} initialSort={{ key: 'marketSales', desc: true }} fill
                   onRowClick={(r) => nav(`/portfolio/${r.id}`)} searchPlaceholder="Search families…" />
       </Card>
     </>

@@ -37,7 +37,7 @@ export default function InsightsPage() {
         {(user.role === 'ROLE_ANALYST' || p.admin) && <button className="btn" onClick={regenerate}>↻ Regenerate</button>}
       </PageHead>
       <Card bodyClass="">
-        <DataGrid fetch={(q) => api.insights({ ...q, status })} deps={[status, tick]} searchable={false} onRowClick={setOpen}
+        <DataGrid fetch={(q) => api.insights({ ...q, status })} deps={[status, tick]} searchable={false} onRowClick={setOpen} fill
                   columns={[
                     { key: 'severity', label: 'Severity', sortable: false, render: (r) => <Status value={r.severity} /> },
                     { key: 'category', label: 'Type', sortable: false, render: (r) => <Badge>{r.category.toLowerCase().replace('_', ' ')}</Badge> },

@@ -21,17 +21,8 @@ export default function CompetitorsPage() {
       </PageHead>
       <FilterBar />
       {error && <ErrorState error={error} onRetry={reload} />}
-      <div className="grid g2" style={{ marginBottom: 16 }}>
-        <Card title="Top 12 by sales" sub="Strides highlighted · click to open">
-          {data && <RankBars data={data.slice(0, 12).map((c) => ({ ...c, value: c.sales }))} highlight={(d) => d.client} onClick={(d) => nav(`/competitors/${d.id}`)} />}
-        </Card>
-        <Card title="Biggest share movers" sub="Percentage-point change vs prior MAT (gainers and losers)">
-          {data && <RankBars fmt={pp} data={[...gainers.slice(0, 6), ...gainers.slice(-6)].map((c) => ({ ...c, value: c.shareChangePp }))}
-                             highlight={(d) => d.client} onClick={(d) => nav(`/competitors/${d.id}`)} />}
-        </Card>
-      </div>
       <Card bodyClass="">
-        <DataGrid rows={data} initialSort={{ key: 'rank', desc: false }} onRowClick={(r) => nav(`/competitors/${r.id}`)}
+        <DataGrid fill rows={data} initialSort={{ key: 'sales', desc: true }} onRowClick={(r) => nav(`/competitors/${r.id}`)}
                   rowClass={(r) => (r.client ? 'client' : '')} searchPlaceholder="Search corporations…"
                   columns={[
                     { key: 'rank', label: '#', num: true },
@@ -45,6 +36,15 @@ export default function CompetitorsPage() {
                     { key: 'salesInClientFamilies', label: 'Sales in Strides families', num: true, render: (r) => money(r.salesInClientFamilies) },
                   ]} />
       </Card>
+      <div className="grid g2" style={{ marginTop: 10 }}>
+        <Card title="Top 12 by sales" sub="Strides highlighted · click to open">
+          {data && <RankBars data={data.slice(0, 12).map((c) => ({ ...c, value: c.sales }))} highlight={(d) => d.client} onClick={(d) => nav(`/competitors/${d.id}`)} />}
+        </Card>
+        <Card title="Biggest share movers" sub="Percentage-point change vs prior MAT (gainers and losers)">
+          {data && <RankBars fmt={pp} data={[...gainers.slice(0, 6), ...gainers.slice(-6)].map((c) => ({ ...c, value: c.shareChangePp }))}
+                             highlight={(d) => d.client} onClick={(d) => nav(`/competitors/${d.id}`)} />}
+        </Card>
+      </div>
     </>
   )
 }

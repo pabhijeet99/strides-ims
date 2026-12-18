@@ -26,14 +26,14 @@ export default function ChannelsPage() {
           {data && <RankBars fmt={share} color="var(--series-1)" data={data.superChannels.map((s) => ({ ...s, value: s.clientSharePct }))} />}
         </Card>
       </div>
-      <div style={{ marginTop: 16 }}>
+      <div style={{ marginTop: 10 }}>
         <ChartCard title="Market sales by super channel and MAT year" loading={loading} empty={!data?.annualBySuperChannel?.length}
                    actions={<Legend items={series.map((s) => ({ label: s.name, color: s.color }))} />}
                    table={data && { columns: [{ key: 'period', label: 'Period' }, ...supers.map((s) => ({ key: s, label: s, num: true, fmt: money }))], rows: data.annualBySuperChannel }}>
           {data && <TrendChart kind="bar" data={data.annualBySuperChannel} series={series} />}
         </ChartCard>
       </div>
-      <div style={{ marginTop: 16 }}>
+      <div style={{ marginTop: 10 }}>
         <ChartCard title="Monthly market sales by super channel" loading={loading} empty={!data?.monthlyBySuperChannel?.length}
                    actions={<Legend items={series.map((s) => ({ label: s.name, color: s.color }))} />}
                    table={data && { columns: [{ key: 'period', label: 'Month', fmt: monthLabel }, ...supers.map((s) => ({ key: s, label: s, num: true, fmt: money }))], rows: data.monthlyBySuperChannel }}>
@@ -41,8 +41,8 @@ export default function ChannelsPage() {
         </ChartCard>
       </div>
       <Card title="All channels" bodyClass="" className="" >
-        <div style={{ marginTop: 16 }} />
-        <DataGrid rows={data?.channels} initialSort={{ key: 'value', desc: true }} searchable={false}
+        <div style={{ marginTop: 10 }} />
+        <DataGrid fill rows={data?.channels} initialSort={{ key: 'value', desc: true }} searchable={false}
                   onRowClick={(r) => setFilters({ channel: String(r.id) })}
                   columns={[
                     { key: 'name', label: 'Channel' },

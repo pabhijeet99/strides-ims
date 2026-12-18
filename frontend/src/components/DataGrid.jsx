@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Empty, ErrorState, Skeleton, useDebounced } from './ui.jsx'
 import { apiErrorMessage } from '../api/errors.js'
 
@@ -6,29 +6,39 @@ import { apiErrorMessage } from '../api/errors.js'
  * Data grid with search, sorting, paging and row click.
  * - Client mode: pass `rows`.
  * - Server mode: pass `fetch({page,size,sort,dir,q})` returning a PagedResponse.
+ * - `fill`: the table body grows to the bottom of the viewport and scrolls inside, with a sticky header,
+ *   so the main data of a screen is visible without scrolling the page. Used for each screen's main grid.
  */
 export default function DataGrid({
   columns, rows, fetch, deps = [], pageSize = 25, searchable = true, searchPlaceholder = 'Search…',
-  onRowClick, rowClass, tools, initialSort, emptyTitle = 'No matching records', emptyText, rowKey = 'id', dense,
+  onRowClick, rowClass, tools, initialSort, emptyTitle = 'No matching records', emptyText, rowKey = 'id', dense, fill = false,
 }) {
+  const wrapRef = useRef(null)
+  const footRef = useRef(null)
+  const maxH = useFillHeight(fill, wrapRef, footRef)
   const [q, setQ] = useState('')
   const dq = useDebounced(q, 300)
   const [sort, setSort] = useState(initialSort || null)
   const [page, setPage] = useState(0)
-  const [size, setSize] = useState(pageSize)
+  const [size, setSize] = useState(fill && pageSize === 25 ? 50 : pageSize)
   const [remote, setRemote] = useState({ loading: !!fetch, error: null, data: null })
 
   useEffect(() => { setPage(0) }, [dq, ...deps]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Keep the latest fetch function without treating a new function identity as a reason to reload.
+  // Pages pass inline functions, so any parent re-render (e.g. showing or hiding filters) used to refetch the table.
+  const fetchRef = useRef(fetch)
+  fetchRef.current = fetch
+  const isRemote = !!fetch
   useEffect(() => {
-    if (!fetch) return
+    if (!isRemote) return
     let live = true
     setRemote((r) => ({ ...r, loading: true, error: null }))
-    fetch({ page, size, sort: sort?.key, dir: sort ? (sort.desc ? 'desc' : 'asc') : undefined, q: dq || undefined })
+    fetchRef.current({ page, size, sort: sort?.key, dir: sort ? (sort.desc ? 'desc' : 'asc') : undefined, q: dq || undefined })
       .then((d) => live && setRemote({ loading: false, error: null, data: d }))
       .catch((e) => live && setRemote({ loading: false, error: apiErrorMessage(e), data: null }))
     return () => { live = false }
-  }, [fetch, page, size, sort, dq, ...deps]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isRemote, page, size, sort, dq, ...deps]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const local = useMemo(() => {
     if (fetch || !rows) return null
@@ -75,8 +85,8 @@ export default function DataGrid({
         </div>
       )}
       {remote.error && <div style={{ padding: '0 14px 12px' }}><ErrorState error={remote.error} /></div>}
-      <div className="table-wrap" style={{ maxHeight: 640 }}>
-        <table className="data" style={dense ? { fontSize: 12.5 } : undefined}>
+      <div ref={wrapRef} className={`table-wrap ${fill ? 'fill' : ''}`} style={{ maxHeight: maxH }}>
+        <table className={`data ${dense || fill ? 'compact' : ''}`} style={dense ? { fontSize: 12.5 } : undefined}>
           <thead>
             <tr>
               {columns.map((c) => (
@@ -104,11 +114,11 @@ export default function DataGrid({
         </table>
         {!loading && !content?.length && <Empty title={emptyTitle}>{emptyText}</Empty>}
       </div>
-      <div className="grid-foot">
-        <span className="tnum">{total.toLocaleString()} rows</span>
+      <div className="grid-foot" ref={footRef}>
+        <span className="tnum">{total ? `${(page * size + 1).toLocaleString()}–${Math.min(total, page * size + size).toLocaleString()} of ` : ''}{total.toLocaleString()} rows</span>
         <div className="spacer" />
         <label className="row small">Rows
-          <select value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(0) }} style={{ width: 70, padding: '3px 6px' }}>
+          <select value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(0) }} style={{ width: 62, padding: '1px 4px', height: 24 }}>
             {[10, 25, 50, 100].map((n) => <option key={n}>{n}</option>)}
           </select>
         </label>
@@ -120,4 +130,31 @@ export default function DataGrid({
       </div>
     </div>
   )
+}
+
+/** Height that lets a table reach the bottom of the window (never below 260px). Recomputed on resize and layout changes. */
+function useFillHeight(fill, wrapRef, footRef) {
+  const [h, setH] = useState(fill ? 420 : 640)
+  useLayoutEffect(() => {
+    if (!fill) return undefined
+    const calc = () => {
+      const el = wrapRef.current
+      if (!el) return
+      const vh = window.innerHeight
+      const topbar = document.querySelector('.topbar')?.offsetHeight || 0
+      const top = el.getBoundingClientRect().top + window.scrollY
+      const foot = footRef.current?.offsetHeight || 34
+      const gap = 14 // bottom padding of the content area plus the card border
+      // If a lot sits above the table (charts on a dashboard-style screen), size it to one full screen below the top bar.
+      const avail = top < vh * 0.62 ? vh - top - foot - gap : vh - topbar - foot - gap - 48
+      setH(Math.max(260, Math.floor(avail)))
+    }
+    calc()
+    window.addEventListener('resize', calc)
+    const ro = new ResizeObserver(calc)
+    const content = wrapRef.current?.closest('.content')
+    if (content) ro.observe(content)
+    return () => { window.removeEventListener('resize', calc); ro.disconnect() }
+  }, [fill, wrapRef, footRef])
+  return h
 }

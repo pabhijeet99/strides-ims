@@ -45,19 +45,19 @@ export default function ImportDetailPage() {
         {data?.approvalRequestId && <Link className="btn" to={`/approvals?id=${data.approvalRequestId}`}>View approval</Link>}
       </PageHead>
       {error && <ErrorState error={error} onRetry={reload} />}
-      {b?.status === 'VALIDATING' && <div className="banner info" style={{ marginBottom: 16 }}>Validation is running. This page refreshes automatically.</div>}
-      {data?.duplicateFile && <div className="banner warn" style={{ marginBottom: 16 }}>An earlier batch has an identical file (same SHA-256). Check that this is not a duplicate upload.</div>}
+      {b?.status === 'VALIDATING' && <div className="banner info" style={{ marginBottom: 8 }}>Validation is running. This page refreshes automatically.</div>}
+      {data?.duplicateFile && <div className="banner warn" style={{ marginBottom: 8 }}>An earlier batch has an identical file (same SHA-256). Check that this is not a duplicate upload.</div>}
       {loading || !b ? <SkeletonCards n={5} /> : (
         <div className="kpis">
-          <Kpi label="Rows in workbook" value={num(b.totalRows)} />
-          <Kpi label="Rows loaded" value={num(b.loadedRows)} />
-          <Kpi label="Rows rejected" value={num(b.errorRows)} hint="Excluded from analytics" />
-          <Kpi label="Rows with warnings" value={num(b.warningRows)} hint="Loaded and flagged" />
-          <Kpi label="Data quality score" value={b.dqScore ?? '–'} hint="100 × (1 − (errors + 0.25 × warnings) / rows)" />
-          <Kpi label="Reconciliation" value={<Status value={b.reconciliationStatus} />} hint="Workbook totals vs database totals" />
+          <Kpi icon="▤" label="Rows in workbook" value={num(b.totalRows)} />
+          <Kpi icon="↧" label="Rows loaded" value={num(b.loadedRows)} />
+          <Kpi icon="✕" label="Rows rejected" value={num(b.errorRows)} hint="Excluded from analytics" />
+          <Kpi icon="!" label="Rows with warnings" value={num(b.warningRows)} hint="Loaded and flagged" />
+          <Kpi icon="✓" label="Data quality score" value={b.dqScore ?? '–'} hint="100 × (1 − (errors + 0.25 × warnings) / rows)" />
+          <Kpi icon="⇄" label="Reconciliation" value={<Status value={b.reconciliationStatus} />} hint="Workbook totals vs database totals" />
         </div>
       )}
-      <div style={{ height: 16 }} />
+      <div style={{ height: 8 }} />
       <Card bodyClass="">
         <div style={{ padding: '6px 16px 0' }}>
           <Tabs value={tab} onChange={setTab} tabs={[{ id: 'recon', label: 'Reconciliation' }, { id: 'issues', label: 'Validation issues' }, { id: 'meta', label: 'File & audit' }]} />

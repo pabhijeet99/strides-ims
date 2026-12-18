@@ -24,15 +24,15 @@ export default function FamilyPage() {
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading || !fam ? <SkeletonCards n={5} /> : (
         <div className="kpis">
-          <Kpi label="Market sales" value={money(fam.marketSales)} delta={fam.marketGrowthPct} deltaLabel="YoY" />
-          <Kpi label="Strides sales" value={money(fam.clientSales)} delta={fam.clientGrowthPct ?? undefined} deltaLabel="YoY" />
-          <Kpi label="Strides share" value={share(fam.sharePct)} delta={fam.shareChangePp} deltaFormat={pp} hint={fam.clientRank ? `Rank #${fam.clientRank} of ${fam.competitors}` : 'Not present'} />
-          <Kpi label="Market leader" value={<span style={{ fontSize: 17 }}>{fam.leader}</span>} hint={`${share(fam.leaderSharePct)} share`} />
-          <Kpi label="Price per unit" value={fam.pricePerUnit ? `$${fam.pricePerUnit.toFixed(3)}` : '–'} delta={fam.priceChangePct} deltaLabel="YoY" />
-          <Kpi label="Opportunity score" value={fam.opportunityScore.toFixed(0)} hint="35% size · 25% growth · 25% headroom · 15% momentum" />
+          <Kpi icon="$" label="Market sales" value={money(fam.marketSales)} delta={fam.marketGrowthPct} deltaLabel="YoY" />
+          <Kpi icon="◆" label="Strides sales" value={money(fam.clientSales)} delta={fam.clientGrowthPct ?? undefined} deltaLabel="YoY" />
+          <Kpi icon="%" label="Strides share" value={share(fam.sharePct)} delta={fam.shareChangePp} deltaFormat={pp} hint={fam.clientRank ? `Rank #${fam.clientRank} of ${fam.competitors}` : 'Not present'} />
+          <Kpi icon="★" label="Market leader" value={<span style={{ fontSize: 15 }}>{fam.leader}</span>} hint={`${share(fam.leaderSharePct)} share`} />
+          <Kpi icon="¢" label="Price per unit" value={fam.pricePerUnit ? `$${fam.pricePerUnit.toFixed(3)}` : '–'} delta={fam.priceChangePct} deltaLabel="YoY" />
+          <Kpi icon="◎" label="Opportunity score" value={fam.opportunityScore.toFixed(0)} hint="35% size · 25% growth · 25% headroom · 15% momentum" />
         </div>
       )}
-      <div className="grid g2" style={{ marginTop: 16 }}>
+      <div className="grid g2" style={{ marginTop: 10 }}>
         <ChartCard title="Sales by MAT year" loading={loading} empty={!data?.annualTrend?.length}
                    actions={<Legend items={[{ label: 'Market', color: C.market }, { label: 'Strides', color: C.client }]} />}
                    table={data && { columns: [{ key: 'period', label: 'Period' }, { key: 'market', label: 'Market', num: true, fmt: money }, { key: 'client', label: 'Strides', num: true, fmt: money }, { key: 'sharePct', label: 'Share', num: true, fmt: share }], rows: data.annualTrend }}>
@@ -45,7 +45,7 @@ export default function FamilyPage() {
           {fc.data && <ForecastChart forecast={fc.data} />}
         </ChartCard>
       </div>
-      <div className="grid g-2-1" style={{ marginTop: 16 }}>
+      <div className="grid g-2-1" style={{ marginTop: 10 }}>
         <Card title="Competitors in this family" bodyClass="">
           <div className="table-wrap">
             <table className="data">
@@ -70,7 +70,7 @@ export default function FamilyPage() {
       </div>
       {data?.topSkus?.length > 0 && (
         <Card title="Top SKUs" className="" bodyClass="" >
-          <div className="table-wrap" style={{ marginTop: 16 }}>
+          <div className="table-wrap" style={{ marginTop: 10 }}>
             <table className="data">
               <thead><tr>{Object.keys(data.topSkus[0]).filter((k) => k !== 'id').map((k) => <th key={k}>{k}</th>)}</tr></thead>
               <tbody>{data.topSkus.map((s, i) => (

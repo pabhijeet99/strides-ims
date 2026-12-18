@@ -176,7 +176,7 @@ export default function MasterDataPage() {
         {meta && canEdit && <button className="btn primary" onClick={() => setEdit({})}>+ New {meta.singular.toLowerCase()}</button>}
       </PageHead>
       {cat.error && <ErrorState error={cat.error} onRetry={cat.reload} />}
-      <div className="row wrap" style={{ marginBottom: 14 }}>
+      <div className="row wrap" style={{ marginBottom: 8 }}>
         {(cat.data || []).map((c) => (
           <button key={c.type} className={`btn sm ${c.type === type ? 'primary' : ''}`} onClick={() => nav(`/master-data/${c.type}`)}>
             {c.label} <span style={{ opacity: 0.7 }}>{num(c.count)}</span>
@@ -185,7 +185,7 @@ export default function MasterDataPage() {
       </div>
       {meta && <div className="secondary small" style={{ marginBottom: 10 }}>{meta.description} Workbook: {meta.workbookColumn}.</div>}
       <Card bodyClass="">
-        {meta && <DataGrid key={type} fetch={(q) => fetchRef.current(q)} deps={[type, active, tick]} onRowClick={(r) => nav(`/master-data/${type}/${r.id}`)}
+        {meta && <DataGrid key={type} fetch={(q) => fetchRef.current(q)} deps={[type, active, tick]} onRowClick={(r) => nav(`/master-data/${type}/${r.id}`)} fill
                   initialSort={{ key: 'label', desc: false }}
                   tools={<select value={active} onChange={(e) => setActive(e.target.value)} style={{ width: 130 }} aria-label="Status">
                     <option value="true">Active</option><option value="false">Inactive</option><option value="">All</option></select>}

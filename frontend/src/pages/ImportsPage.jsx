@@ -35,21 +35,21 @@ export default function ImportsPage() {
     <>
       <PageHead title="Excel imports" sub="Upload an IQVIA extract → automatic validation and reconciliation → approval → publish. The original file is kept read-only." />
       {perms(user).upload && (
-        <Card className="no-print">
+        <Card className="no-print" bodyClass="card-body tight">
           <div onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
                onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files[0]) }}
-               style={{ border: `2px dashed ${drag ? 'var(--accent)' : 'var(--border-strong)'}`, borderRadius: 10, padding: 28, textAlign: 'center', background: drag ? 'var(--accent-soft)' : 'var(--surface-2)' }}>
-            <div style={{ fontSize: 26 }}>⇪</div>
+               style={{ border: `2px dashed ${drag ? 'var(--accent)' : 'var(--border-strong)'}`, borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: drag ? 'var(--accent-soft)' : 'var(--surface-2)' }}>
+            <span style={{ fontSize: 18 }} aria-hidden>⇪</span>
             <div><b>Drop an .xlsx workbook here</b> or <button className="btn sm" onClick={() => input.current.click()}>choose a file</button></div>
-            <div className="muted small" style={{ marginTop: 6 }}>Same layout as “IQVIA_MAT Mar26.xlsx”: one row per family, NDC, pack and channel; MAT and monthly columns. Max 50 MB.</div>
+            <div className="muted small" style={{ flex: 1, minWidth: 240 }}>Same layout as “IQVIA_MAT Mar26.xlsx”: one row per family, NDC, pack and channel; MAT and monthly columns. Max 50 MB.</div>
             <input ref={input} type="file" accept=".xlsx" hidden onChange={(e) => upload(e.target.files[0])} />
-            {progress !== null && <div className="progress" style={{ marginTop: 12 }}><div style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
+            {progress !== null && <div className="progress" style={{ flexBasis: '100%' }}><div style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
           </div>
         </Card>
       )}
-      <div style={{ height: 16 }} />
+      <div style={{ height: 8 }} />
       <Card bodyClass="">
-        <DataGrid fetch={(q) => api.imports(q)} deps={[tick]} onRowClick={(r) => nav(`/imports/${r.id}`)} searchPlaceholder="Search file name…"
+        <DataGrid fetch={(q) => api.imports(q)} deps={[tick]} onRowClick={(r) => nav(`/imports/${r.id}`)} fill searchPlaceholder="Search file name…"
                   columns={[
                     { key: 'id', label: 'Batch', num: true, sortable: false },
                     { key: 'fileName', label: 'File', sortable: false },

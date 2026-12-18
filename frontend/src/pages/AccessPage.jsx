@@ -100,11 +100,11 @@ export default function AccessPage() {
       <PageHead title="Users & access" sub="Role-based access control with optional row-level data scope by product family">
         <button className="btn primary" onClick={() => setCreate(true)}>+ New user</button>
       </PageHead>
-      <div className="grid g3" style={{ marginBottom: 16 }}>
-        {roles.map((r) => <div key={r.role} className="card card-body tight"><b>{r.label}</b><div className="secondary small">{ROLE_HELP[r.role]}</div></div>)}
+      <div className="grid g3" style={{ marginBottom: 8 }}>
+        {roles.map((r) => <div key={r.role} className="card card-body tight small" title={ROLE_HELP[r.role]} style={{ padding: '6px 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{r.label}</b> <span className="secondary">{ROLE_HELP[r.role]}</span></div>)}
       </div>
       <Card bodyClass="">
-        <DataGrid fetch={(q) => api.users(q)} deps={[tick]} searchable={false} onRowClick={setOpen}
+        <DataGrid fetch={(q) => api.users(q)} deps={[tick]} searchable={false} onRowClick={setOpen} fill
                   columns={[
                     { key: 'name', label: 'Name', sortable: false, render: (r) => <b>{r.firstName} {r.lastName}</b> },
                     { key: 'email', label: 'Email', sortable: false },

@@ -5,7 +5,7 @@ import { useUi } from '../contexts/UiContext.jsx'
 import { api } from '../api/market.js'
 import { perms } from '../lib/roles.js'
 import { ROLE_LABELS, dateTime } from '../lib/format.js'
-import { useDebounced } from './ui.jsx'
+import { ToolbarSlot, useDebounced } from './ui.jsx'
 
 const NAV = [
   { section: 'Insight' },
@@ -134,6 +134,7 @@ export default function Layout() {
   const { theme, toggleTheme } = useUi()
   const [collapsed, setCollapsed] = useState(false)
   const [mobile, setMobile] = useState(false)
+  const slot = useState(null)
   const [pending, setPending] = useState(0)
   const [menu, setMenu] = useState(false)
   const loc = useLocation()
@@ -185,7 +186,7 @@ export default function Layout() {
             )}
           </div>
         </header>
-        <div className="content"><Outlet /></div>
+        <ToolbarSlot.Provider value={slot}><div className="content"><Outlet /></div></ToolbarSlot.Provider>
       </div>
     </div>
   )

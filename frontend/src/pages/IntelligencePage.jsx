@@ -25,7 +25,7 @@ export default function IntelligencePage() {
       <PageHead title="Market intelligence" sub="Statistical signals computed from the published data. They are prompts for review, not conclusions." />
       <FilterBar />
       {cal.data?.detected && (
-        <div className="banner info" style={{ marginBottom: 16 }}><span>ⓘ</span><div>{cal.data.description}</div></div>
+        <div className="banner info" style={{ marginBottom: 8 }}><span>ⓘ</span><div>{cal.data.description}</div></div>
       )}
       <ChartCard title="Sales forecast (next 6 months)" loading={fc.loading} empty={!fc.data?.points?.length}
                  sub={fc.data ? `${fc.data.method} · R² ${fc.data.rSquared.toFixed(2)} · shaded = 95% range${fc.data.note ? ` · ${fc.data.note}` : ''}` : ''}
@@ -34,7 +34,7 @@ export default function IntelligencePage() {
                  table={fc.data && { columns: [{ key: 'period', label: 'Month', fmt: monthLabel }, { key: 'actual', label: 'Actual', num: true, fmt: money }, { key: 'forecast', label: 'Forecast', num: true, fmt: money }, { key: 'lower', label: 'Low', num: true, fmt: money }, { key: 'upper', label: 'High', num: true, fmt: money }], rows: fc.data.points }}>
         {fc.data && <ForecastChart forecast={fc.data} />}
       </ChartCard>
-      <div style={{ height: 16 }} />
+      <div style={{ height: 8 }} />
       <Card bodyClass="">
         <div style={{ padding: '6px 16px 0' }}>
           <Tabs value={tab} onChange={setTab} tabs={[
@@ -43,7 +43,7 @@ export default function IntelligencePage() {
           ]} />
         </div>
         {tab === 'risks' ? (
-          <DataGrid rows={risks.data} rowKey="title" onRowClick={(r) => r.familyId && nav(`/portfolio/${r.familyId}`)}
+          <DataGrid fill rows={risks.data} rowKey="title" onRowClick={(r) => r.familyId && nav(`/portfolio/${r.familyId}`)}
                     columns={[
                       { key: 'severity', label: 'Severity', render: (r) => <Status value={r.severity} />, sortValue: (r) => ({ HIGH: 0, MEDIUM: 1, LOW: 2 }[r.severity]) },
                       { key: 'type', label: 'Signal', render: (r) => r.type.replace(/_/g, ' ').toLowerCase() },
@@ -52,7 +52,7 @@ export default function IntelligencePage() {
                       { key: 'detail', label: 'Detail', render: (r) => <span className="secondary small">{r.detail}</span> },
                     ]} />
         ) : (
-          <DataGrid rows={anomalies.data?.map((a, i) => ({ ...a, id: i }))} onRowClick={(r) => r.familyId && nav(`/portfolio/${r.familyId}`)}
+          <DataGrid fill rows={anomalies.data?.map((a, i) => ({ ...a, id: i }))} onRowClick={(r) => r.familyId && nav(`/portfolio/${r.familyId}`)}
                     initialSort={{ key: 'zScore', desc: true }}
                     columns={[
                       { key: 'severity', label: 'Severity', render: (r) => <Status value={r.severity} /> },

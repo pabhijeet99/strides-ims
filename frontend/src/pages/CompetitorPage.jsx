@@ -22,14 +22,14 @@ export default function CompetitorPage() {
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading || !c ? <SkeletonCards n={5} /> : (
         <div className="kpis">
-          <Kpi label="Sales (MAT)" value={money(c.sales)} delta={c.growthPct} deltaLabel="YoY" />
-          <Kpi label="Market share" value={share(c.sharePct)} delta={c.shareChangePp} deltaFormat={pp} />
-          <Kpi label="Rank" value={`#${c.rank}`} />
-          <Kpi label="Families" value={c.families} hint={c.client ? undefined : `${c.overlapFamilies} shared with Strides`} />
-          <Kpi label="Sales in Strides families" value={money(c.salesInClientFamilies)} />
+          <Kpi icon="$" label="Sales (MAT)" value={money(c.sales)} delta={c.growthPct} deltaLabel="YoY" />
+          <Kpi icon="%" label="Market share" value={share(c.sharePct)} delta={c.shareChangePp} deltaFormat={pp} />
+          <Kpi icon="#" label="Rank" value={`#${c.rank}`} />
+          <Kpi icon="▦" label="Families" value={c.families} hint={c.client ? undefined : `${c.overlapFamilies} shared with Strides`} />
+          <Kpi icon="◆" label="Sales in Strides families" value={money(c.salesInClientFamilies)} />
         </div>
       )}
-      <div className="grid g2" style={{ marginTop: 16 }}>
+      <div className="grid g2" style={{ marginTop: 10 }}>
         <ChartCard title="Sales by MAT year" loading={loading} empty={!data?.annualTrend?.length}
                    table={data && { columns: [{ key: 'period', label: 'Period' }, { key: 'sales', label: 'Sales', num: true, fmt: money }], rows: data.annualTrend }}>
           {data && <TrendChart kind="bar" data={data.annualTrend} series={[{ key: 'sales', name: c?.name, color: c?.client ? C.client : C.market }]} />}
@@ -39,7 +39,7 @@ export default function CompetitorPage() {
           {data && <TrendChart data={data.monthlyTrend} xFmt={monthLabel} series={[{ key: 'sales', name: c?.name, color: c?.client ? C.client : C.market }]} />}
         </ChartCard>
       </div>
-      <div className="grid g-2-1" style={{ marginTop: 16 }}>
+      <div className="grid g-2-1" style={{ marginTop: 10 }}>
         <Card title="Families" sub="Head-to-head with Strides" bodyClass="">
           <DataGrid rows={data?.families} rowKey="familyId" initialSort={{ key: 'sales', desc: true }} pageSize={10}
                     onRowClick={(r) => nav(`/portfolio/${r.familyId}`)}

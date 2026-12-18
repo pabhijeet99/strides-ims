@@ -26,16 +26,16 @@ export default function DataQualityPage() {
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading || !b ? <SkeletonCards n={5} /> : (
         <div className="kpis">
-          <Kpi label="DQ score" value={b.dqScore} />
-          <Kpi label="Rows loaded" value={`${num(b.loadedRows)} / ${num(b.totalRows)}`} />
-          <Kpi label="Rejected rows" value={num(b.errorRows)} />
-          <Kpi label="Rows with warnings" value={num(b.warningRows)} />
-          <Kpi label="Reconciliation" value={<Status value={b.reconciliation} />} />
-          <Kpi label="NDC+channel repeats" value={num(data.duplicates.ndcChannelRepeats)} hint="Same NDC and channel with different packs (expected)" />
+          <Kpi icon="✓" label="DQ score" value={b.dqScore} />
+          <Kpi icon="▤" label="Rows loaded" value={`${num(b.loadedRows)} / ${num(b.totalRows)}`} />
+          <Kpi icon="✕" label="Rejected rows" value={num(b.errorRows)} />
+          <Kpi icon="!" label="Rows with warnings" value={num(b.warningRows)} />
+          <Kpi icon="⇄" label="Reconciliation" value={<Status value={b.reconciliation} />} />
+          <Kpi icon="≡" label="NDC+channel repeats" value={num(data.duplicates.ndcChannelRepeats)} hint="Same NDC and channel with different packs (expected)" />
         </div>
       )}
       {data && (
-        <div className="grid g-2-1" style={{ marginTop: 16 }}>
+        <div className="grid g-2-1" style={{ marginTop: 10 }}>
           <Card title="Issues by rule" bodyClass="">
             <div className="table-wrap">
               <table className="data">

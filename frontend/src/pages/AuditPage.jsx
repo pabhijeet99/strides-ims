@@ -27,7 +27,7 @@ export default function AuditPage() {
           <Tabs value={tab} onChange={setTab} tabs={[{ id: 'history', label: 'Record history' }, ...(admin ? [{ id: 'access', label: 'API access log' }] : [])]} />
         </div>
         {tab === 'history' ? (
-          <DataGrid fetch={(q) => api.history({ ...q, entityType: entity })} deps={[entity]} searchPlaceholder="Search user, action or reason…"
+          <DataGrid fetch={(q) => api.history({ ...q, entityType: entity })} deps={[entity]} fill searchPlaceholder="Search user, action or reason…"
                     tools={<select value={entity} onChange={(e) => setEntity(e.target.value)} style={{ width: 190 }} aria-label="Entity type">
                       <option value="">All entity types</option>{ENTITY_TYPES.map((t) => <option key={t}>{t}</option>)}</select>}
                     columns={[
@@ -40,7 +40,7 @@ export default function AuditPage() {
                         {r.after ? JSON.stringify(r.after).slice(0, 80) : ''}</span> },
                     ]} />
         ) : (
-          <DataGrid fetch={(q) => api.auditLogs({ page: q.page, size: q.size, from: iso(from), to: iso(to) })} deps={[days]} searchable={false}
+          <DataGrid fetch={(q) => api.auditLogs({ page: q.page, size: q.size, from: iso(from), to: iso(to) })} deps={[days]} fill searchable={false}
                     tools={<select value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ width: 150 }} aria-label="Period">
                       <option value={1}>Last 24 hours</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select>}
                     columns={[

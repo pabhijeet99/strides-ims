@@ -45,7 +45,7 @@ export default function SettingsPage() {
             <span className="mono"> ai.external.data.sharing</span> switched on after the client has approved sending aggregated data to that provider.</div>
         </Card>
       )}
-      <div style={{ height: 16 }} />
+      <div style={{ height: 8 }} />
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading && <Skeleton h={300} />}
       {cats.map((c) => (

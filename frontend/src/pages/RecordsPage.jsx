@@ -73,7 +73,7 @@ export default function RecordsPage() {
       <FilterBar />
       <Card bodyClass="">
         {o && <DataGrid fetch={(q) => api.records({ ...f, ...extra, ...q })} deps={[JSON.stringify(f), lifecycle, dq, clientOnly]}
-                  columns={cols} onRowClick={(r) => setOpen(r.id)} searchPlaceholder="Search family, company, NDC, product…" dense
+                  columns={cols} onRowClick={(r) => setOpen(r.id)} searchPlaceholder="Search family, company, NDC, product…" dense fill
                   tools={<>
                     <label className="row small"><input type="checkbox" checked={clientOnly} onChange={(e) => setClientOnly(e.target.checked)} /> Strides only</label>
                     <select value={lifecycle} onChange={(e) => setLifecycle(e.target.value)} style={{ width: 150 }} aria-label="Lifecycle">

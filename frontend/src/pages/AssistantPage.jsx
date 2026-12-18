@@ -95,7 +95,7 @@ export default function AssistantPage() {
         {st && <ModeBadge mode={st.mode} reason={st.reason} />}
       </PageHead>
       {st && st.mode !== 'LIVE' && (
-        <div className="banner warn" style={{ marginBottom: 16 }}>
+        <div className="banner warn" style={{ marginBottom: 8 }}>
           <span>⚠</span>
           <div><b>Demonstration mode.</b> {st.reason}. Answers are assembled by rules from the same data and sources a live model would receive;
             no language model is called and no data leaves the server. An administrator can enable a live provider in Settings once credentials and

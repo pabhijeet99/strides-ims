@@ -114,7 +114,7 @@ export default function ApprovalsPage() {
         <Seg value={status} onChange={setStatus} options={[{ value: 'PENDING', label: 'Pending' }, { value: 'APPROVED', label: 'Approved' }, { value: 'REJECTED', label: 'Rejected' }, { value: '', label: 'All' }]} />
       </PageHead>
       <Card bodyClass="">
-        <DataGrid fetch={(q) => api.approvals({ ...q, status, type })} deps={[status, type, tick]} onRowClick={(r) => setParams({ id: r.id })}
+        <DataGrid fetch={(q) => api.approvals({ ...q, status, type })} deps={[status, type, tick]} onRowClick={(r) => setParams({ id: r.id })} fill
                   searchPlaceholder="Search title or justification…"
                   tools={<select value={type} onChange={(e) => setType(e.target.value)} style={{ width: 190 }} aria-label="Type">
                     <option value="">All request types</option>{Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}
