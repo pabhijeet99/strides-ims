@@ -66,6 +66,7 @@ app:
     low-share-pct: 10           # Strides share below this = low share
     growing-market-pct: 3       # market growth at or above this = growing market
     weakening-pp: 1             # competitor losing this many pp = weakening
+    overtake-gap-pp: 5          # competitor ahead by at most this = within reach of overtaking
     chart-companies: 8          # companies drawn individually in charts
   ai:
     # anthropic | openai | azure-openai | none. Missing credentials => clearly labelled DEMO mode.

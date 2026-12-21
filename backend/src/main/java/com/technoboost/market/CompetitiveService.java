@@ -343,23 +343,10 @@ public class CompetitiveService {
 
     private Map<String, Object> monthly(MarketFilter ff, int y, Basis b, long client, Map<Long, String> keyOf) {
         Map<String, Object> out = new LinkedHashMap<>();
-        List<LocalDate> all = analytics.months();
-        if (all.isEmpty()) {
-            out.put("available", false);
-            out.put("message", "This dataset has no monthly values.");
-            return out;
-        }
-        int latestYear = analytics.years().get(analytics.years().size() - 1);
-        LocalDate lastMonth = all.get(all.size() - 1);
-        LocalDate end = lastMonth.minusYears(latestYear - y);
-        LocalDate start = end.minusMonths(12);
-        List<LocalDate> window = all.stream().filter(m -> !m.isAfter(end) && m.isAfter(start)).toList();
-        window = window.subList(Math.max(0, window.size() - 6), window.size());
+        List<LocalDate> window = monthWindow(y);
         if (window.size() < 2) {
             out.put("available", false);
-            out.put("message", String.format(Locale.ROOT,
-                    "Monthly values in this dataset cover %s to %s only, so the last 6 months of MAT %d are not available.",
-                    all.get(0).toString().substring(0, 7), lastMonth.toString().substring(0, 7), y));
+            out.put("message", monthsUnavailable(y));
             return out;
         }
         List<Row> rows = cube.monthly(ff, Dim.CORPORATION);
@@ -389,6 +376,25 @@ public class CompetitiveService {
         out.put("from", window.get(0).toString().substring(0, 7));
         out.put("to", window.get(window.size() - 1).toString().substring(0, 7));
         return out;
+    }
+
+    /** The last 6 months inside MAT year y (MAT years end with the dataset's last month). */
+    private List<LocalDate> monthWindow(int y) {
+        List<LocalDate> all = analytics.months();
+        if (all.isEmpty()) return List.of();
+        int latestYear = analytics.years().get(analytics.years().size() - 1);
+        LocalDate end = all.get(all.size() - 1).minusYears(latestYear - y);
+        LocalDate start = end.minusMonths(12);
+        List<LocalDate> window = all.stream().filter(m -> !m.isAfter(end) && m.isAfter(start)).toList();
+        return window.subList(Math.max(0, window.size() - 6), window.size());
+    }
+
+    private String monthsUnavailable(int y) {
+        List<LocalDate> all = analytics.months();
+        if (all.isEmpty()) return "This dataset has no monthly values.";
+        return String.format(Locale.ROOT,
+                "Monthly values in this dataset cover %s to %s only, so the last 6 months of MAT %d are not available.",
+                all.get(0).toString().substring(0, 7), all.get(all.size() - 1).toString().substring(0, 7), y);
     }
 
     /** One chart point: per series key the value on the basis, its share, US$ sales, units and change versus prevPoint. */
@@ -456,6 +462,347 @@ public class CompetitiveService {
             m.put("name", "All others (" + (s.companies().size() - list.size()) + ")");
             m.put("client", false);
             out.add(m);
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ Strides versus one competitor
+
+    /**
+     * Strides against one competitor across the tracked market: totals, last 4 MAT years, last 6 months,
+     * molecule-by-molecule comparison and rule-based observations, opportunities and risks. Strides is always the
+     * primary company. Returns {self: true} when the id is Strides itself.
+     */
+    public Map<String, Object> headToHead(long corpId, MarketFilter f, Basis b) {
+        long client = analytics.clientId();
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (corpId == client) {
+            out.put("self", true);
+            return out;
+        }
+        String compName = jdbc.queryForList("SELECT name FROM md_corporation WHERE id = :id", Map.of("id", corpId), String.class)
+                .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("Corporation", "id", corpId));
+        int y = analytics.year(f);
+        int py = y - 1;
+        String cur = "MAT " + y;
+        String prev = "MAT " + py;
+
+        List<Row> famCorp = cube.annual(f, Dim.FAMILY, Dim.CORPORATION);
+        MarketStats all = stats(famCorp, y, b, client);
+        CompanyStat s = all.client();
+        CompanyStat k = find(all, corpId);
+        String sName = s != null ? s.name() : "Strides";
+
+        // Last 4 MAT years up to the selected year.
+        List<Integer> years = analytics.years().stream().filter(yy -> yy <= y).toList();
+        years = years.subList(Math.max(0, years.size() - 4), years.size());
+        List<Map<String, Object>> annual = new ArrayList<>();
+        Map<String, Object> prevPoint = null;
+        for (int yy : years) {
+            Map<Long, Double> byCorp = new HashMap<>();
+            for (Row r : famCorp) byCorp.merge(r.id(Dim.CORPORATION), b.of(r, yy), Double::sum);
+            Map<String, Object> p = pairPoint("MAT " + yy, byCorp, client, corpId, prevPoint);
+            annual.add(p);
+            prevPoint = p;
+        }
+
+        // Last 6 months inside the selected MAT year, where monthly values exist.
+        Map<String, Object> monthly = new LinkedHashMap<>();
+        List<LocalDate> window = monthWindow(y);
+        if (window.size() < 2) {
+            monthly.put("available", false);
+            monthly.put("message", monthsUnavailable(y));
+        } else {
+            List<Row> mrows = cube.monthly(f, Dim.CORPORATION);
+            List<Map<String, Object>> points = new ArrayList<>();
+            Map<String, Object> pm = null;
+            for (LocalDate m : window) {
+                Map<Long, Double> byCorp = new HashMap<>();
+                for (Row r : mrows) byCorp.merge(r.id(Dim.CORPORATION), b.of(r.months.get(m)), Double::sum);
+                Map<String, Object> p = pairPoint(m.toString().substring(0, 7), byCorp, client, corpId, pm);
+                points.add(p);
+                pm = p;
+            }
+            double both = points.stream().mapToDouble(p -> (double) p.get("s") + (double) p.get("c")).sum();
+            if (both == 0) {
+                monthly.put("available", false);
+                monthly.put("message", "Neither Strides nor " + compName + " recorded monthly sales in the last 6 months of this selection.");
+            } else {
+                monthly.put("available", true);
+                monthly.put("points", points);
+                monthly.put("from", window.get(0).toString().substring(0, 7));
+                monthly.put("to", window.get(window.size() - 1).toString().substring(0, 7));
+            }
+        }
+
+        // Molecule by molecule.
+        Map<Long, List<Row>> byFamily = famCorp.stream()
+                .collect(Collectors.groupingBy(r -> r.id(Dim.FAMILY), LinkedHashMap::new, Collectors.toList()));
+        Map<Long, String> molNames = moleculeNames();
+        List<Map<String, Object>> mols = new ArrayList<>();
+        int common = 0, sLeads = 0, cLeads = 0, sOnly = 0, cOnly = 0, commonShrinking = 0;
+        List<Signal> molOpp = new ArrayList<>();
+        List<Signal> molRisk = new ArrayList<>();
+        for (Map.Entry<Long, List<Row>> e : byFamily.entrySet()) {
+            long famId = e.getKey();
+            String fam = e.getValue().get(0).label(Dim.FAMILY);
+            MarketStats ms = stats(e.getValue(), y, b, client);
+            CompanyStat a = ms.client();
+            CompanyStat c = find(ms, corpId);
+            boolean aIn = a != null && a.current() > 0;
+            boolean cIn = c != null && c.current() > 0;
+            if (!aIn && !cIn) continue;
+            String presence = aIn && cIn ? "BOTH" : aIn ? "STRIDES_ONLY" : "COMPETITOR_ONLY";
+            double aSh = shareOf(a, false), aShP = shareOf(a, true), cSh = shareOf(c, false), cShP = shareOf(c, true);
+            double gap = aSh - cSh;
+            double gapPrev = aShP - cShP;
+            boolean wasCompeting = a != null && c != null && a.previous() > 0 && c.previous() > 0;
+            String leads = aIn && (!cIn || a.current() >= c.current()) ? "STRIDES" : "COMPETITOR";
+            Double mg = ms.growthPct();
+            switch (presence) {
+                case "BOTH" -> {
+                    common++;
+                    if (leads.equals("STRIDES")) sLeads++; else cLeads++;
+                    if (mg != null && mg < 0) commonShrinking++;
+                }
+                case "STRIDES_ONLY" -> sOnly++;
+                default -> cOnly++;
+            }
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", famId);
+            m.put("name", fam);
+            m.put("molecule", molNames.get(famId));
+            m.put("market", ms.total());
+            m.put("marketGrowthPct", mg);
+            m.put("presence", presence);
+            m.put("leads", leads);
+            m.put("leader", ms.leader() == null ? null : ms.leader().name());
+            m.put("sCurrent", a == null ? 0 : a.current());
+            m.put("sShare", aIn ? aSh : null);
+            m.put("sShareChg", a == null ? null : a.shareChangePp());
+            m.put("sGrowth", a == null ? null : a.growthPct());
+            m.put("sRank", a == null ? null : a.rank());
+            m.put("cCurrent", c == null ? 0 : c.current());
+            m.put("cShare", cIn ? cSh : null);
+            m.put("cShareChg", c == null ? null : c.shareChangePp());
+            m.put("cGrowth", c == null ? null : c.growthPct());
+            m.put("cRank", c == null ? null : c.rank());
+            m.put("gapPp", gap);
+            m.put("gapChangePp", wasCompeting ? gap - gapPrev : null);
+            mols.add(m);
+
+            double impact = ms.total();
+            String mkt = amount(ms.total(), b);
+            // Opportunities
+            if (cIn && c.shareChangePp() != null && c.shareChangePp() <= -rules.weakeningPp() && cShP >= rules.minRelevantSharePct()) {
+                molOpp.add(new Signal("OPPORTUNITY", compName + " is losing share in " + fam,
+                        String.format(Locale.ROOT, "%s share fell %s to %s (from %s). Strides holds %s.", compName,
+                                pp(-c.shareChangePp()), sh(cSh), sh(cShP), aIn ? sh(aSh) : "no share"),
+                        "Competitor share down by at least " + num(rules.weakeningPp()) + " pp", famId, fam, impact));
+            }
+            if ("BOTH".equals(presence) && leads.equals("COMPETITOR") && -gap <= rules.overtakeGapPp()) {
+                molOpp.add(new Signal("OPPORTUNITY", "Within reach of overtaking " + compName + " in " + fam,
+                        String.format(Locale.ROOT, "Strides is %s behind (%s vs %s)%s.", pp(-gap), sh(aSh), sh(cSh),
+                                wasCompeting && gap - gapPrev > 0 ? ", and the gap narrowed by " + pp(gap - gapPrev) + " this year" : ""),
+                        "Competitor ahead by no more than " + num(rules.overtakeGapPp()) + " pp", famId, fam, impact));
+            }
+            if (aIn && cIn && mg != null && mg >= rules.growingMarketPct() && aSh < rules.lowSharePct()) {
+                molOpp.add(new Signal("OPPORTUNITY", "Growing market, low Strides share: " + fam,
+                        String.format(Locale.ROOT, "Market %s (%s). Strides holds %s, %s %s.", mkt, signedPct(mg), sh(aSh), compName, sh(cSh)),
+                        "Market growth at least " + num(rules.growingMarketPct()) + "% and Strides share below " + num(rules.lowSharePct()) + "%",
+                        famId, fam, impact));
+            }
+            if ("COMPETITOR_ONLY".equals(presence)) {
+                molOpp.add(new Signal("OPPORTUNITY", compName + " sells " + fam + ", Strides does not",
+                        String.format(Locale.ROOT, "Market %s (%s); %s holds %s (#%d). Subject to a commercial feasibility review.",
+                                mkt, signedPct(mg), compName, sh(cSh), c.rank()),
+                        "Competitor present, Strides absent", famId, fam, impact));
+            }
+            // Risks
+            if ("BOTH".equals(presence) && a.shareChangePp() != null && a.shareChangePp() <= -rules.shareChangePp()) {
+                molRisk.add(new Signal("RISK", "Strides is losing share in " + fam,
+                        String.format(Locale.ROOT, "Strides share fell %s to %s; %s moved %s to %s.", pp(-a.shareChangePp()), sh(aSh),
+                                compName, signedPp(c.shareChangePp()), sh(cSh)),
+                        "Strides share down by at least " + num(rules.shareChangePp()) + " pp", famId, fam, impact));
+            }
+            if (wasCompeting && aIn && cIn && gapPrev > 0 && gapPrev - gap >= rules.shareChangePp()) {
+                molRisk.add(new Signal("RISK", gap > 0 ? compName + " is closing the gap in " + fam : compName + " overtook Strides in " + fam,
+                        gap > 0
+                                ? String.format(Locale.ROOT, "Strides' lead narrowed from %s to %s (%s vs %s).", pp(gapPrev), pp(gap), sh(aSh), sh(cSh))
+                                : String.format(Locale.ROOT, "Strides was %s ahead in %s and is now %s behind (%s vs %s).", pp(gapPrev), prev, pp(-gap), sh(aSh), sh(cSh)),
+                        "Strides' share lead reduced by at least " + num(rules.shareChangePp()) + " pp", famId, fam, impact));
+            }
+            if ("BOTH".equals(presence) && c.growthPct() != null && cSh >= rules.minRelevantSharePct()
+                    && (a.growthPct() == null || c.growthPct() > a.growthPct() + rules.fasterGrowthPp())) {
+                molRisk.add(new Signal("RISK", compName + " is growing faster in " + fam,
+                        String.format(Locale.ROOT, "%s %s versus Strides %s; %s now holds %s.", compName, signedPct(c.growthPct()),
+                                a.growthPct() == null ? "(new)" : signedPct(a.growthPct()), compName, sh(cSh)),
+                        "Competitor growth exceeds Strides' by at least " + num(rules.fasterGrowthPp()) + " points", famId, fam, impact));
+            }
+            if ("BOTH".equals(presence) && a.growthPct() != null && a.growthPct() < 0 && mg != null && mg >= rules.growingMarketPct()) {
+                molRisk.add(new Signal("RISK", "Strides sales declining in a growing market: " + fam,
+                        String.format(Locale.ROOT, "Strides %s while the market grew %s.", signedPct(a.growthPct()), signedPct(mg)),
+                        "Strides growth below 0% while the market grows at least " + num(rules.growingMarketPct()) + "%", famId, fam, impact));
+            }
+        }
+        mols.sort(Comparator.comparingDouble((Map<String, Object> m) -> (double) m.get("market")).reversed());
+
+        // Overall observations.
+        List<Observation> obs = new ArrayList<>();
+        Double sg = s == null ? null : s.growthPct();
+        Double cg = k == null ? null : k.growthPct();
+        if (sg != null && cg != null) {
+            if (sg >= cg) obs.add(new Observation("positive", String.format(Locale.ROOT,
+                    "Strides is outperforming %s: %s growth versus %s.", compName, signedPct(sg), signedPct(cg)), "Strides growth ≥ competitor growth"));
+            else obs.add(new Observation("negative", String.format(Locale.ROOT,
+                    "%s is growing faster than Strides: %s versus %s.", compName, signedPct(cg), signedPct(sg)), "Competitor growth > Strides growth"));
+        }
+        double sSh = shareOf(s, false), sShP = shareOf(s, true), kSh = shareOf(k, false), kShP = shareOf(k, true);
+        if (s != null && s.shareChangePp() != null) {
+            double d = s.shareChangePp();
+            String tone = d >= rules.shareChangePp() ? "positive" : d <= -rules.shareChangePp() ? "negative" : "neutral";
+            String verb = d >= rules.shareChangePp() ? "is gaining market share" : d <= -rules.shareChangePp() ? "is losing market share" : "held its market share";
+            obs.add(new Observation(tone, String.format(Locale.ROOT, "Strides %s: %s → %s (%s); %s moved %s to %s.", verb, sh(sShP), sh(sSh),
+                    signedPp(d), compName, k == null ? "–" : signedPp(k.shareChangePp()), sh(kSh)), "Share change of at least ±" + num(rules.shareChangePp()) + " pp"));
+        }
+        double gapAll = sSh - kSh, gapAllPrev = sShP - kShP;
+        if (gapAll > 0 && gapAllPrev > 0) obs.add(new Observation("positive", String.format(Locale.ROOT,
+                "Strides maintains its lead over %s: %s ahead (was %s).", compName, pp(gapAll), pp(gapAllPrev)), "Strides ahead in both years"));
+        else if (gapAll > 0) obs.add(new Observation("positive", String.format(Locale.ROOT,
+                "Strides overtook %s and is now %s ahead.", compName, pp(gapAll)), "Strides behind last year, ahead this year"));
+        else if (gapAllPrev > 0) obs.add(new Observation("negative", String.format(Locale.ROOT,
+                "%s overtook Strides and is now %s ahead.", compName, pp(-gapAll)), "Strides ahead last year, behind this year"));
+        else obs.add(new Observation(gapAll >= gapAllPrev ? "neutral" : "negative", String.format(Locale.ROOT,
+                "%s is %s ahead of Strides (was %s).", compName, pp(-gapAll), pp(-gapAllPrev)), "Competitor ahead in both years"));
+        if (s != null && Objects.equals(s.rank(), 1)) obs.add(new Observation("positive", String.format(Locale.ROOT,
+                "Strides is the market leader across the selected molecules with %s share%s.", sh(sSh),
+                Objects.equals(s.prevRank(), 1) ? " and kept the #1 position" : ""), "Strides rank #1"));
+        if (k == null || k.current() <= 0) {
+            obs.add(new Observation("neutral", String.format(Locale.ROOT, "%s has no sales in the selected molecules in %s%s.", compName, cur,
+                    k != null && k.previous() > 0 ? " (it sold " + amount(k.previous(), b) + " in " + prev + ")" : ""), "Competitor sales = 0"));
+        }
+        if (common > 0 || cOnly > 0) {
+            obs.add(new Observation(sLeads >= cLeads ? "positive" : "negative", String.format(Locale.ROOT,
+                    "Both companies sell %d common %s: Strides leads in %d, %s in %d. %s sells %d %s Strides does not; Strides sells %d that %s does not.",
+                    common, plural(common, "molecule"), sLeads, compName, cLeads, compName, cOnly, plural(cOnly, "molecule"), sOnly, compName),
+                    "Count of molecules by who sells more"));
+        }
+        Double mgAll = all.growthPct();
+        if (mgAll != null && mgAll < 0) obs.add(new Observation("negative", String.format(Locale.ROOT,
+                "The overall market contracted by %.1f%% (%s versus %s).", -mgAll, cur, prev), "Market growth below 0%"));
+
+        // Overall opportunities and risks first, then molecule-level ones.
+        List<Signal> opp = new ArrayList<>();
+        List<Signal> risk = new ArrayList<>();
+        if (k != null && k.shareChangePp() != null && k.shareChangePp() <= -rules.weakeningPp()) {
+            opp.add(new Signal("OPPORTUNITY", compName + " is losing market share", String.format(Locale.ROOT,
+                    "%s share fell %s to %s across the selected molecules.", compName, pp(-k.shareChangePp()), sh(kSh)),
+                    "Competitor share down by at least " + num(rules.weakeningPp()) + " pp", null, null, all.total()));
+        }
+        if (s != null && s.shareChangePp() != null && s.shareChangePp() <= -rules.shareChangePp()) {
+            risk.add(new Signal("RISK", "Strides is losing market share", String.format(Locale.ROOT,
+                    "Strides share fell %s to %s across the selected molecules.", pp(-s.shareChangePp()), sh(sSh)),
+                    "Strides share down by at least " + num(rules.shareChangePp()) + " pp", null, null, all.total()));
+        }
+        if (gapAllPrev > 0 && gapAll > 0 && gapAllPrev - gapAll >= rules.shareChangePp()) {
+            risk.add(new Signal("RISK", compName + " is closing the market share gap", String.format(Locale.ROOT,
+                    "Strides' lead narrowed from %s to %s.", pp(gapAllPrev), pp(gapAll)),
+                    "Strides' share lead reduced by at least " + num(rules.shareChangePp()) + " pp", null, null, all.total()));
+        }
+        if (sg != null && sg < 0 && mgAll != null && mgAll >= rules.growingMarketPct()) {
+            risk.add(new Signal("RISK", "Strides sales declining in a growing market", String.format(Locale.ROOT,
+                    "Strides %s while the market grew %s.", signedPct(sg), signedPct(mgAll)),
+                    "Strides growth below 0% while the market grows", null, null, all.total()));
+        }
+        if (mgAll != null && mgAll < 0) {
+            risk.add(new Signal("RISK", "Overall market contraction", String.format(Locale.ROOT,
+                    "The market shrank by %.1f%% (%s → %s)%s.", -mgAll, amount(all.totalPrev(), b), amount(all.total(), b),
+                    common == 0 ? "" : String.format(Locale.ROOT, "; %d of the %d common %s are shrinking", commonShrinking, common, plural(common, "molecule"))),
+                    "Market growth below 0%", null, null, all.total()));
+        }
+        opp.addAll(capPerRule(molOpp, 4, 16));
+        risk.addAll(capPerRule(molRisk, 4, 16));
+
+        Map<String, Object> counts = new LinkedHashMap<>();
+        counts.put("common", common);
+        counts.put("stridesLeads", sLeads);
+        counts.put("competitorLeads", cLeads);
+        counts.put("stridesOnly", sOnly);
+        counts.put("competitorOnly", cOnly);
+
+        Map<String, Object> market = new LinkedHashMap<>();
+        market.put("total", all.total());
+        market.put("totalPrev", all.totalPrev());
+        market.put("growthPct", mgAll);
+        market.put("companies", (int) all.companies().stream().filter(x -> x.current() > 0).count());
+
+        out.put("self", false);
+        out.put("competitor", Map.of("id", corpId, "name", compName));
+        out.put("clientName", sName);
+        out.put("basis", b.name());
+        out.put("year", y);
+        out.put("previousYear", py);
+        out.put("market", market);
+        out.put("strides", s);
+        out.put("rival", k);
+        out.put("gapPp", gapAll);
+        out.put("gapPrevPp", gapAllPrev);
+        out.put("counts", counts);
+        out.put("annual", annual);
+        out.put("monthly", monthly);
+        out.put("molecules", mols);
+        out.put("observations", obs);
+        out.put("opportunities", opp);
+        out.put("risks", risk);
+        out.put("rules", rules);
+        return out;
+    }
+
+    /** Strides (s) and the competitor (c) in one period: value, share, rank, and change versus the previous point. */
+    private static Map<String, Object> pairPoint(String period, Map<Long, Double> byCorp, long client, long comp, Map<String, Object> prev) {
+        double total = byCorp.values().stream().mapToDouble(Double::doubleValue).sum();
+        double sv = byCorp.getOrDefault(client, 0.0);
+        double cv = byCorp.getOrDefault(comp, 0.0);
+        List<Long> ranked = byCorp.entrySet().stream().filter(e -> e.getValue() > 0)
+                .sorted(Map.Entry.<Long, Double>comparingByValue().reversed()).map(Map.Entry::getKey).toList();
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("period", period);
+        p.put("total", total);
+        p.put("s", sv);
+        p.put("c", cv);
+        p.put("rest", total - sv - cv);
+        p.put("s_share", AnalyticsService.share(sv, total));
+        p.put("c_share", AnalyticsService.share(cv, total));
+        p.put("s_rank", ranked.contains(client) ? ranked.indexOf(client) + 1 : null);
+        p.put("c_rank", ranked.contains(comp) ? ranked.indexOf(comp) + 1 : null);
+        if (prev != null) {
+            p.put("s_chg", AnalyticsService.pct(sv, (double) prev.get("s")));
+            p.put("c_chg", AnalyticsService.pct(cv, (double) prev.get("c")));
+            p.put("total_chg", AnalyticsService.pct(total, (double) prev.get("total")));
+        }
+        return p;
+    }
+
+    private static String plural(int n, String word) {
+        return n == 1 ? word : word + "s";
+    }
+
+    private static CompanyStat find(MarketStats s, long id) {
+        return s.companies().stream().filter(c -> Objects.equals(c.id(), id)).findFirst().orElse(null);
+    }
+
+    private static double shareOf(CompanyStat c, boolean previous) {
+        Double v = c == null ? null : previous ? c.sharePrevPct() : c.sharePct();
+        return v == null ? 0 : v;
+    }
+
+    /** Largest markets first, at most perRule signals from any one rule, at most max in total. */
+    private static List<Signal> capPerRule(List<Signal> all, int perRule, int max) {
+        Map<String, Integer> used = new HashMap<>();
+        List<Signal> out = new ArrayList<>();
+        for (Signal x : all.stream().sorted(Comparator.comparingDouble(Signal::impact).reversed()).toList()) {
+            if (used.merge(x.rule(), 1, Integer::sum) <= perRule) out.add(x);
+            if (out.size() >= max) break;
         }
         return out;
     }

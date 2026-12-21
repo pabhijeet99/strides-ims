@@ -31,6 +31,13 @@ public class AnalyticsController {
         return ApiResponse.success("OK", competitive.overview(f.toFilter(), CompetitiveService.Basis.of(basis)));
     }
 
+    @Operation(summary = "Competitor tab: Strides versus one competitor (no AI)")
+    @GetMapping("/competition/companies/{corporationId}")
+    public ApiResponse<Map<String, Object>> competitionVersus(@PathVariable long corporationId, @ModelAttribute MarketFilterParams f,
+                                                              @RequestParam(required = false) String basis) {
+        return ApiResponse.success("OK", competitive.headToHead(corporationId, f.toFilter(), CompetitiveService.Basis.of(basis)));
+    }
+
     @Operation(summary = "Competitor tab: molecule-level competitive analysis (no AI)")
     @GetMapping("/competition/molecules/{familyId}")
     public ApiResponse<Map<String, Object>> competitionMolecule(@PathVariable long familyId, @ModelAttribute MarketFilterParams f,

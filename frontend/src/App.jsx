@@ -9,6 +9,7 @@ import PortfolioPage from './pages/PortfolioPage.jsx'
 import FamilyPage from './pages/FamilyPage.jsx'
 import CompetitorsPage from './pages/CompetitorsPage.jsx'
 import CompetitorPage from './pages/CompetitorPage.jsx'
+import CompetitorVsPage from './pages/CompetitorVsPage.jsx'
 import CompetitorMoleculePage from './pages/CompetitorMoleculePage.jsx'
 import ChannelsPage from './pages/ChannelsPage.jsx'
 import IntelligencePage from './pages/IntelligencePage.jsx'
@@ -42,7 +43,8 @@ export default function App() {
         <Route path="portfolio/:id" element={<FamilyPage />} />
         <Route path="competitors" element={<CompetitorsPage />} />
         <Route path="competitors/molecule/:familyId" element={<CompetitorMoleculePage />} />
-        <Route path="competitors/:id" element={<CompetitorPage />} />
+        <Route path="competitors/:id" element={<CompetitorVsPage />} />
+        <Route path="competitors/:id/profile" element={<CompetitorPage />} />
         <Route path="channels" element={<ChannelsPage />} />
         <Route path="intelligence" element={<IntelligencePage />} />
         <Route path="assistant" element={<AssistantPage />} />

@@ -451,3 +451,28 @@ table.data.compact td > div { white-space: normal; }
 .sw-dot { margin-right: 6px; vertical-align: -1px; }
 .six { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; align-items: start; }
 @media (max-width: 1100px) { .six, .sig-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Strides vs competitor ---------- */
+.mt10 { margin-top: 10px; }
+.scroll-box.tall { max-height: 320px; }
+.badge.rival { background: color-mix(in srgb, #257de0 14%, transparent); color: #1b5fae; }
+[data-theme="dark"] .badge.rival { color: #8cbcf5; }
+.strides-txt { color: var(--strides-strong); font-weight: 600; }
+[data-theme="dark"] .strides-txt { color: var(--strides); }
+.vs-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+@media (max-width: 1500px) { .vs-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.vs-kpi { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vs-label { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.vs-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.vs-side { padding: 4px 6px; border-radius: 6px; background: var(--surface-2); min-width: 0; border-left: 3px solid transparent; }
+.vs-side.s.win { border-left-color: var(--strides); }
+.vs-side.c.win { border-left-color: #257de0; }
+.vs-who { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-val { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-side.s .vs-val { color: var(--strides-strong); }
+[data-theme="dark"] .vs-side.s .vs-val { color: var(--strides); }
+.vs-row .vs-val { font-size: 14px; white-space: normal; }
+.vs-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-row .vs-sub { white-space: normal; }
+.obs li.clickable { cursor: pointer; }
+.obs li.clickable:hover { background: var(--surface-3); }

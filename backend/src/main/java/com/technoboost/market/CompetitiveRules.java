@@ -14,12 +14,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param lowSharePct         Strides share below this counts as "low share" for the headroom rule
  * @param growingMarketPct    market growth (%) at or above which a market is "growing"
  * @param weakeningPp         a competitor losing at least this share (pp) is "weakening"
+ * @param overtakeGapPp       Strides is "within reach" of overtaking a competitor that is ahead by no more than this (pp)
  * @param chartCompanies      companies shown individually in charts; the rest are grouped as "All others"
  */
 @ConfigurationProperties(prefix = "app.competitive")
 public record CompetitiveRules(Double shareChangePp, Double fasterGrowthPp, Double rapidGrowthPct,
                                Double minRelevantSharePct, Double lowSharePct, Double growingMarketPct,
-                               Double weakeningPp, Integer chartCompanies) {
+                               Double weakeningPp, Double overtakeGapPp, Integer chartCompanies) {
 
     public CompetitiveRules {
         shareChangePp = shareChangePp == null ? 0.5 : shareChangePp;
@@ -29,6 +30,7 @@ public record CompetitiveRules(Double shareChangePp, Double fasterGrowthPp, Doub
         lowSharePct = lowSharePct == null ? 10.0 : lowSharePct;
         growingMarketPct = growingMarketPct == null ? 3.0 : growingMarketPct;
         weakeningPp = weakeningPp == null ? 1.0 : weakeningPp;
+        overtakeGapPp = overtakeGapPp == null ? 5.0 : overtakeGapPp;
         chartCompanies = chartCompanies == null ? 8 : chartCompanies;
     }
 }
