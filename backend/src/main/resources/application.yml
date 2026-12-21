@@ -57,6 +57,16 @@ app:
     max-file-mb: 50
     # Optional workbook loaded on first start when no dataset exists (dev/demo).
     bootstrap-file: ${IMPORT_BOOTSTRAP_FILE:}
+  competitive:
+    # Thresholds for the Competitor tab's rule-based insights, opportunities and risks (no AI involved).
+    share-change-pp: 0.5        # share gain/loss threshold, percentage points
+    faster-growth-pp: 5         # competitor grows this many points faster than Strides
+    rapid-growth-pct: 20        # rapidly growing competitor
+    min-relevant-share-pct: 2   # ignore competitors below this share
+    low-share-pct: 10           # Strides share below this = low share
+    growing-market-pct: 3       # market growth at or above this = growing market
+    weakening-pp: 1             # competitor losing this many pp = weakening
+    chart-companies: 8          # companies drawn individually in charts
   ai:
     # anthropic | openai | azure-openai | none. Missing credentials => clearly labelled DEMO mode.
     provider: ${AI_PROVIDER:anthropic}

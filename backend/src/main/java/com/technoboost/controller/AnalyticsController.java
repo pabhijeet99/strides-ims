@@ -2,6 +2,7 @@ package com.technoboost.controller;
 
 import com.technoboost.dto.response.ApiResponse;
 import com.technoboost.market.AnalyticsService;
+import com.technoboost.market.CompetitiveService;
 import com.technoboost.market.IntelligenceService;
 import com.technoboost.market.MarketCube.Dim;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +23,20 @@ public class AnalyticsController {
 
     private final AnalyticsService analytics;
     private final IntelligenceService intelligence;
+    private final CompetitiveService competitive;
+
+    @Operation(summary = "Competitor tab: Strides versus competitors, rule-based insights, opportunities and risks (no AI)")
+    @GetMapping("/competition")
+    public ApiResponse<Map<String, Object>> competition(@ModelAttribute MarketFilterParams f, @RequestParam(required = false) String basis) {
+        return ApiResponse.success("OK", competitive.overview(f.toFilter(), CompetitiveService.Basis.of(basis)));
+    }
+
+    @Operation(summary = "Competitor tab: molecule-level competitive analysis (no AI)")
+    @GetMapping("/competition/molecules/{familyId}")
+    public ApiResponse<Map<String, Object>> competitionMolecule(@PathVariable long familyId, @ModelAttribute MarketFilterParams f,
+                                                                @RequestParam(required = false) String basis) {
+        return ApiResponse.success("OK", competitive.molecule(familyId, f.toFilter(), CompetitiveService.Basis.of(basis)));
+    }
 
     @Operation(summary = "Filter options and dataset information")
     @GetMapping("/filters")

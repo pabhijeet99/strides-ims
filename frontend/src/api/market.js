@@ -26,6 +26,8 @@ export const api = {
   family: (id, f) => get(`/analytics/portfolio/${id}`, f),
   corporations: (f) => get('/analytics/corporations', f),
   corporation: (id, f) => get(`/analytics/corporations/${id}`, f),
+  competition: (f) => get('/analytics/competition', f),
+  competitionMolecule: (id, f) => get(`/analytics/competition/molecules/${id}`, f),
   channels: (f) => get('/analytics/channels', f),
   calendar: (f) => get('/analytics/intelligence/calendar', f),
   anomalies: (f, limit = 50) => get('/analytics/intelligence/anomalies', { ...f, limit }),

@@ -40,9 +40,9 @@ export default function CompetitorPage() {
         </ChartCard>
       </div>
       <div className="grid g-2-1" style={{ marginTop: 10 }}>
-        <Card title="Families" sub="Head-to-head with Strides" bodyClass="">
+        <Card title="Molecules" sub="Head-to-head with Strides · click a molecule for the competitive analysis" bodyClass="">
           <DataGrid rows={data?.families} rowKey="familyId" initialSort={{ key: 'sales', desc: true }} pageSize={10}
-                    onRowClick={(r) => nav(`/portfolio/${r.familyId}`)}
+                    onRowClick={(r) => nav(`/competitors/molecule/${r.familyId}`)}
                     columns={[
                       { key: 'family', label: 'Family' },
                       { key: 'sales', label: 'Sales', num: true, render: (r) => money(r.sales) },
