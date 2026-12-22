@@ -6,6 +6,7 @@ import { api } from '../api/market.js'
 import { perms } from '../lib/roles.js'
 import { ROLE_LABELS, dateTime } from '../lib/format.js'
 import logoWhite from '../assets/strides-logo-white.svg'
+import logoBlack from '../assets/strides-logo-black.svg'
 import logoMark from '../assets/strides-mark.svg'
 import { ToolbarSlot, useDebounced } from './ui.jsx'
 
@@ -148,7 +149,8 @@ export default function Layout() {
     <div className={`shell ${collapsed ? 'collapsed' : ''} ${mobile ? 'mobile-open' : ''}`}>
       <aside className="sidebar" aria-label="Main navigation">
         <div className="brand">
-          <img className="brand-logo brand-text" src={logoWhite} alt="Strides" />
+          <img className="brand-logo brand-text logo-light-mode" src={logoBlack} alt="Strides" />
+          <img className="brand-logo brand-text logo-dark-mode" src={logoWhite} alt="Strides" />
           <img className="brand-mark-img" src={logoMark} alt="Strides" />
           <div className="brand-text"><div className="brand-name">Market Intelligence</div><div className="brand-sub">IQVIA US generics · by Technoboost</div></div>
         </div>

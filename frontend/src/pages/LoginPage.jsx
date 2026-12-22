@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext.jsx'
-import logoWhite from '../assets/strides-logo-white.svg'
+import logoBlack from '../assets/strides-logo-black.svg'
 import { apiErrorMessage } from '../api/errors.js'
 
 const DEMO = [
@@ -36,7 +36,7 @@ export default function LoginPage() {
   return (
     <div className="auth-wrap">
       <div className="auth-hero">
-        <div className="brand auth-brand"><img className="auth-logo" src={logoWhite} alt="Strides" /><div><div className="brand-name">Market Intelligence</div><div className="brand-sub">by Technoboost</div></div></div>
+        <div className="brand auth-brand"><img className="auth-logo" src={logoBlack} alt="Strides" /><div><div className="brand-name">Market Intelligence</div><div className="brand-sub">by Technoboost</div></div></div>
         <h1>US generics market performance, from the IQVIA extract to decisions.</h1>
         <ul>
           <li>Validated, reconciled Excel imports with maker-checker approval</li>
