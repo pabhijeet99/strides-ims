@@ -23,7 +23,7 @@ export default function ChannelsPage() {
           {data && <RankBars data={data.superChannels} onClick={(d) => setFilters({ superChannel: String(d.id), channel: '' })} />}
         </Card>
         <Card title="Strides share by super channel" sub="% of channel sales">
-          {data && <RankBars fmt={share} color="var(--series-1)" data={data.superChannels.map((s) => ({ ...s, value: s.clientSharePct }))} />}
+          {data && <RankBars fmt={share} color="var(--strides)" data={data.superChannels.map((s) => ({ ...s, value: s.clientSharePct }))} />}
         </Card>
       </div>
       <div style={{ marginTop: 10 }}>

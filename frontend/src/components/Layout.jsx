@@ -5,6 +5,8 @@ import { useUi } from '../contexts/UiContext.jsx'
 import { api } from '../api/market.js'
 import { perms } from '../lib/roles.js'
 import { ROLE_LABELS, dateTime } from '../lib/format.js'
+import logoWhite from '../assets/strides-logo-white.svg'
+import logoMark from '../assets/strides-mark.svg'
 import { ToolbarSlot, useDebounced } from './ui.jsx'
 
 const NAV = [
@@ -146,8 +148,9 @@ export default function Layout() {
     <div className={`shell ${collapsed ? 'collapsed' : ''} ${mobile ? 'mobile-open' : ''}`}>
       <aside className="sidebar" aria-label="Main navigation">
         <div className="brand">
-          <div className="brand-mark">S</div>
-          <div className="brand-text"><div className="brand-name">Strides Market<br />Intelligence</div><div className="brand-sub">IQVIA US generics · by Technoboost</div></div>
+          <img className="brand-logo brand-text" src={logoWhite} alt="Strides" />
+          <img className="brand-mark-img" src={logoMark} alt="Strides" />
+          <div className="brand-text"><div className="brand-name">Market Intelligence</div><div className="brand-sub">IQVIA US generics · by Technoboost</div></div>
         </div>
         {NAV.filter((n) => !n.perm || p[n.perm]).map((n, i) => n.section
           ? <div key={`sec${i}`} className="nav-section">{n.section}</div>

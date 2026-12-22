@@ -7,10 +7,10 @@ import { Card, Empty, Seg, Skeleton } from './ui.jsx'
 
 // Series colours by entity (never by rank): client = slot 1, market = slot 2.
 export const C = {
-  client: 'var(--series-1)', market: 'var(--series-2)', s3: 'var(--series-3)', s4: 'var(--series-4)',
+  client: 'var(--strides)', market: 'var(--series-2)', s3: 'var(--series-3)', s4: 'var(--series-4)',
   s5: 'var(--series-5)', s6: 'var(--series-6)', s7: 'var(--series-7)', s8: 'var(--series-8)',
 }
-export const SERIES = [C.client, C.market, C.s3, C.s4, C.s5, C.s6, C.s7, C.s8]
+export const SERIES = ['var(--series-1)', C.market, C.s3, C.s4, C.s5, C.s6, C.s7, C.s8]
 const axisProps = { stroke: 'var(--axis)', tickLine: false, axisLine: false, fontSize: 11.5 }
 
 export function Tip({ active, payload, label, fmt = money, labelFmt = (l) => l }) {
@@ -125,7 +125,7 @@ export function ForecastChart({ forecast }) {
   )
 }
 
-export function Sparkline({ values, color = 'var(--series-1)', w = 80, h = 22 }) {
+export function Sparkline({ values, color = 'var(--strides)', w = 80, h = 22 }) {
   const v = (values || []).filter((x) => x !== null && x !== undefined)
   if (v.length < 2) return <span className="muted">–</span>
   const min = Math.min(...v); const max = Math.max(...v); const r = max - min || 1

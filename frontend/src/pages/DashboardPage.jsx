@@ -8,7 +8,6 @@ import { C, ChartCard, Legend, RankBars, TrendChart } from '../components/charts
 import { money, monthLabel, num, pct, pp, share } from '../lib/format.js'
 import { useState } from 'react'
 import { Seg } from '../components/ui.jsx'
-import InsightStrip from '../components/InsightStrip.jsx'
 
 export default function DashboardPage() {
   const { filters, setFilters } = useUi()
@@ -36,8 +35,6 @@ export default function DashboardPage() {
         </div>
       )}
       <FilterBar />
-      <div style={{ height: 2 }} />
-      <InsightStrip />
 
       <div className="grid g2" style={{ marginTop: 10 }}>
         <ChartCard title="Sales by MAT year" sub="Market and Strides, US$ — click a year to filter"

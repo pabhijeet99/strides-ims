@@ -5,6 +5,8 @@
 :root {
   color-scheme: light;
   --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --brand-green: #00955e;     /* strides.com logo green */
+  --brand-navy: #1d344e;      /* strides.com navy */
   --mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
 
   --bg: #f4f6f9;
@@ -14,16 +16,16 @@
   --border: #e1e5eb;
   --border-strong: #c9d0da;
 
-  --text-primary: #18212f;
+  --text-primary: #2b2e33;
   --text-secondary: #556070;
   --text-muted: #7c8696;
   --text-on-accent: #ffffff;
 
-  --accent: #0b6e72;          /* Strides teal */
-  --accent-strong: #08575a;
-  --accent-soft: #e2f2f2;
-  --nav-bg: #0d2b36;
-  --nav-text: #c3d3d8;
+  --accent: #00875a;          /* Strides green (strides.com), darkened a step for text contrast */
+  --accent-strong: #006c48;
+  --accent-soft: #e2f4ec;
+  --nav-bg: #1d344e;          /* Strides navy */
+  --nav-text: #c9d4e0;
   --nav-active: #ffffff;
   --nav-active-bg: rgba(255, 255, 255, 0.09);
 
@@ -62,11 +64,11 @@
   --text-primary: #eceff2;
   --text-secondary: #a7afb9;
   --text-muted: #828b96;
-  --accent: #2fb3b3;
-  --accent-strong: #48c6c6;
-  --accent-soft: #163536;
-  --nav-bg: #0e1013;
-  --nav-text: #9aa6ae;
+  --accent: #2cbf86;
+  --accent-strong: #4fd39f;
+  --accent-soft: #123326;
+  --nav-bg: #101b28;
+  --nav-text: #a3b0bf;
   --good: #3fc055;   --good-soft: #15301a;
   --warn: #f0b429;   --warn-soft: #3a2d0c;
   --bad: #f06c6d;    --bad-soft: #3c1818;
@@ -129,22 +131,22 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; color: #fff; }
 .brand-mark {
   width: 32px; height: 32px; border-radius: 8px; flex: none;
-  background: linear-gradient(135deg, #18a0a3, #0b6e72); display: grid; place-items: center;
+  background: linear-gradient(135deg, #00a86b, #00754a); display: grid; place-items: center;
   font-weight: 700; font-size: 15px; color: #fff;
 }
 .brand-name { font-weight: 700; font-size: 14.5px; line-height: 1.15; }
 .brand-sub { font-size: 11px; color: var(--nav-text); }
-.nav-section { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #6f8590; padding: 14px 10px 6px; }
+.nav-section { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #8396ab; padding: 14px 10px 6px; }
 .nav-link {
   display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px;
   color: var(--nav-text); font-size: 13.5px; text-decoration: none !important;
 }
 .nav-link:hover { background: var(--nav-active-bg); color: #fff; }
-.nav-link.active { background: var(--nav-active-bg); color: var(--nav-active); font-weight: 600; box-shadow: inset 3px 0 0 #2fb3b3; }
+.nav-link.active { background: var(--nav-active-bg); color: var(--nav-active); font-weight: 600; box-shadow: inset 3px 0 0 var(--brand-green); }
 .nav-link .ico { width: 18px; text-align: center; flex: none; opacity: 0.9; }
-.nav-link .count { margin-left: auto; background: #2fb3b3; color: #06282a; border-radius: 10px; font-size: 11px; padding: 0 7px; font-weight: 700; }
+.nav-link .count { margin-left: auto; background: var(--brand-green); color: #fff; border-radius: 10px; font-size: 11px; padding: 0 7px; font-weight: 700; }
 .shell.collapsed .nav-label, .shell.collapsed .nav-section, .shell.collapsed .brand-text, .shell.collapsed .count { display: none; }
-.sidebar-foot { margin-top: auto; padding: 12px 10px 4px; font-size: 11px; color: #6f8590; }
+.sidebar-foot { margin-top: auto; padding: 12px 10px 4px; font-size: 11px; color: #8396ab; }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 .topbar {
@@ -268,7 +270,7 @@ table.data tr:last-child td { border-bottom: 0; }
 table.data tbody tr:hover td { background: var(--surface-2); }
 table.data tbody tr.clickable { cursor: pointer; }
 table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
-table.data tr.client td { background: color-mix(in srgb, var(--series-1) 7%, transparent); }
+table.data tr.client td { background: color-mix(in srgb, var(--strides) 8%, transparent); }
 .grid-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-secondary); }
 .grid-tools { display: flex; align-items: center; gap: 8px; padding: 12px 14px; flex-wrap: wrap; }
 .grid-tools input[type="search"] { max-width: 280px; }
@@ -356,7 +358,7 @@ table.data tr.client td { background: color-mix(in srgb, var(--series-1) 7%, tra
 
 /* ---------- auth ---------- */
 .auth-wrap { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
-.auth-hero { background: radial-gradient(circle at 20% 20%, #15838a 0%, #0d2b36 60%); color: #e8f3f4; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; }
+.auth-hero { background: radial-gradient(circle at 20% 20%, #1f6b5a 0%, #1d344e 60%); color: #e8f3f4; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; }
 .auth-hero h1 { font-size: 30px; line-height: 1.2; max-width: 460px; }
 .auth-hero p { color: #b8d3d6; max-width: 460px; }
 .auth-panel { display: grid; place-items: center; padding: 32px; }
@@ -418,8 +420,8 @@ table.data.compact td > div { white-space: normal; }
 .card-body.tight { padding: 6px 10px; }
 
 /* ---------- competitor intelligence ---------- */
-:root { --strides: #2e9e5b; --strides-strong: #17663a; --others: #b8c0c8; }
-[data-theme="dark"] { --strides: #3dbb72; --strides-strong: #a6f0c4; --others: #56606a; }
+:root { --strides: #00955e; --strides-strong: #006c48; --others: #b8c0c8; }
+[data-theme="dark"] { --strides: #2cbf86; --strides-strong: #a6f0c4; --others: #56606a; }
 .badge.strides { background: color-mix(in srgb, var(--strides) 16%, transparent); color: var(--strides-strong); }
 [data-theme="dark"] .badge.strides { color: var(--strides); }
 @media (min-width: 1000px) { .kpis.k8 { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -476,3 +478,13 @@ table.data.compact td > div { white-space: normal; }
 .vs-row .vs-sub { white-space: normal; }
 .obs li.clickable { cursor: pointer; }
 .obs li.clickable:hover { background: var(--surface-3); }
+
+/* ---------- Strides logo ---------- */
+.brand { flex-wrap: wrap; row-gap: 2px; }
+.brand-logo { height: 34px; width: auto; display: block; flex-basis: 100%; max-width: 120px; }
+.brand-mark-img { display: none; height: 30px; width: auto; }
+.shell.collapsed .brand-mark-img { display: block; margin: 0 auto; }
+.shell.collapsed .brand { justify-content: center; padding: 4px 0 16px; }
+.brand .brand-name { font-size: 13px; font-weight: 600; }
+.auth-logo { height: 44px; width: auto; display: block; }
+.auth-brand { flex-direction: column; align-items: flex-start; gap: 6px; }
