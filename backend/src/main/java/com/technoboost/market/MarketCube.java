@@ -35,7 +35,8 @@ public class MarketCube {
         FORM("r.dosage_form_id", "lkp_dosage_form d_df ON d_df.id = r.dosage_form_id", "d_df.name"),
         MOLECULE("r.molecule_id", "md_molecule d_mo ON d_mo.id = r.molecule_id", "d_mo.name"),
         MARKET_TYPE("hashtext(r.market_type)::bigint", null, "r.market_type"),
-        SKU("r.sku_id", "md_sku d_s ON d_s.id = r.sku_id", "d_s.ndc_label || ' · ' || d_s.pack_desc");
+        SKU("r.sku_id", "md_sku d_s ON d_s.id = r.sku_id", "d_s.ndc_label || ' · ' || d_s.pack_desc"),
+        STRENGTH("hashtext(COALESCE(d_st.strength, ''))::bigint", "md_sku d_st ON d_st.id = r.sku_id", "COALESCE(d_st.strength, '')");
 
         final String idExpr;
         final String join;

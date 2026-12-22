@@ -14,6 +14,7 @@ const NAV = [
   { section: 'Insight' },
   { to: '/', label: 'Executive dashboard', ico: '◧', end: true },
   { to: '/portfolio', label: 'Product portfolio', ico: '▦' },
+  { to: '/no-presence', label: 'No presence SKUs', ico: '○' },
   { to: '/competitors', label: 'Competitors', ico: '⚑' },
   { to: '/channels', label: 'Channels', ico: '⇶' },
   { to: '/intelligence', label: 'Market intelligence', ico: '◎' },
@@ -33,7 +34,7 @@ const NAV = [
 ]
 
 const CRUMB_NAMES = {
-  portfolio: 'Product portfolio', competitors: 'Competitors', channels: 'Channels', intelligence: 'Market intelligence',
+  portfolio: 'Product portfolio', 'no-presence': 'No presence SKUs', competitors: 'Competitors', channels: 'Channels', intelligence: 'Market intelligence',
   assistant: 'AI assistant', insights: 'AI insights', records: 'Record explorer', 'master-data': 'Master data',
   imports: 'Excel imports', 'data-quality': 'Data quality', reports: 'Reports', approvals: 'Approvals', audit: 'Audit trail',
   users: 'Users & access', settings: 'Settings', notifications: 'Notifications',

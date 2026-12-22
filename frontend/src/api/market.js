@@ -23,6 +23,7 @@ export const api = {
   annual: (f) => get('/analytics/trend/annual', f),
   breakdown: (dim, f) => get(`/analytics/breakdown/${dim}`, f),
   portfolio: (f) => get('/analytics/portfolio', f),
+  noPresence: (f) => get('/analytics/no-presence', f),
   family: (id, f) => get(`/analytics/portfolio/${id}`, f),
   corporations: (f) => get('/analytics/corporations', f),
   corporation: (id, f) => get(`/analytics/corporations/${id}`, f),

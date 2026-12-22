@@ -6,6 +6,7 @@ import RegisterPage from './pages/RegisterPage.jsx'
 import VerifyEmailPage from './pages/VerifyEmailPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import PortfolioPage from './pages/PortfolioPage.jsx'
+import NoPresencePage from './pages/NoPresencePage.jsx'
 import FamilyPage from './pages/FamilyPage.jsx'
 import CompetitorsPage from './pages/CompetitorsPage.jsx'
 import CompetitorPage from './pages/CompetitorPage.jsx'
@@ -41,6 +42,7 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="portfolio" element={<PortfolioPage />} />
         <Route path="portfolio/:id" element={<FamilyPage />} />
+        <Route path="no-presence" element={<NoPresencePage />} />
         <Route path="competitors" element={<CompetitorsPage />} />
         <Route path="competitors/molecule/:familyId" element={<CompetitorMoleculePage />} />
         <Route path="competitors/:id" element={<CompetitorVsPage />} />
