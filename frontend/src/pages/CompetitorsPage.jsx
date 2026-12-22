@@ -31,8 +31,8 @@ export default function CompetitorsPage() {
   const d = ov.data
   const p = d?.position
   const fmt = amount(basis)
-  const cur = d ? `MAT ${d.year}` : ''
-  const prev = d ? `MAT ${d.previousYear}` : ''
+  const cur = d ? (d.periodLabel || `MAT ${d.year}`) : ''
+  const prev = d ? (d.previousLabel || `MAT ${d.previousYear}`) : ''
   const openMolecule = (id) => nav(`/competitors/molecule/${id}`)
   const rankMove = p?.rank && p?.prevRank ? p.prevRank - p.rank : undefined
 

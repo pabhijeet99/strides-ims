@@ -25,8 +25,8 @@ export default function CompetitorMoleculePage() {
   const k = data?.kpis
   const fmt = amount(basis)
   const otherFmt = amount(basis === 'VALUE' ? 'VOLUME' : 'VALUE')
-  const cur = data ? `MAT ${data.year}` : ''
-  const prev = data ? `MAT ${data.previousYear}` : ''
+  const cur = data ? (data.periodLabel || `MAT ${data.year}`) : ''
+  const prev = data ? (data.previousLabel || `MAT ${data.previousYear}`) : ''
   const basisWord = basis === 'VOLUME' ? 'volume' : 'value'
   const rankMove = k?.rank && k?.prevRank ? k.prevRank - k.rank : undefined
 

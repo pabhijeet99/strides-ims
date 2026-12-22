@@ -108,12 +108,24 @@ public class AnalyticsService {
     }
 
     private String periodLabel(int year) {
-        List<Map<String, Object>> r = jdbc.queryForList("SELECT period_label FROM imp_batch WHERE id = :id", Map.of("id", batch.current()));
+        return periodName(year);
+    }
+
+    /**
+     * Display name of a period of the current dataset: "MAT Dec 2025" for a MAT year, or the
+     * file's own label (e.g. "Nov 2025 to Dec 2025 (2 months)") when it holds less than a year.
+     */
+    public String periodName(int year) {
+        long b = batch.current();
+        List<Map<String, Object>> r = jdbc.queryForList("SELECT period_label FROM imp_batch WHERE id = :id", Map.of("id", b));
         String label = r.isEmpty() ? null : (String) r.get(0).get("period_label");
-        if (label != null && label.endsWith(String.valueOf(batch.latestYear(batch.current())))) {
-            return label.replace(String.valueOf(batch.latestYear(batch.current())), String.valueOf(year));
+        List<Integer> ys = batch.years(b);
+        if (label == null || ys.isEmpty()) return "MAT " + year;
+        String latest = String.valueOf(ys.get(ys.size() - 1));
+        if (label.startsWith("MAT ") && label.endsWith(latest)) {
+            return label.substring(0, label.length() - latest.length()) + year;
         }
-        return "MAT " + year;
+        return String.valueOf(year).equals(latest) && !label.startsWith("MAT ") ? label : "MAT " + year;
     }
 
     // ------------------------------------------------------------------ KPIs & dashboard
@@ -167,7 +179,7 @@ public class AnalyticsService {
             double mu = corps.stream().mapToDouble(r -> r.units(y)).sum();
             double c = corps.stream().filter(r -> r.id(Dim.CORPORATION) == client).mapToDouble(r -> r.sales(y)).sum();
             double cu = corps.stream().filter(r -> r.id(Dim.CORPORATION) == client).mapToDouble(r -> r.units(y)).sum();
-            out.add(new TrendPoint("MAT " + y, m, c, share(c, m), mu, cu));
+            out.add(new TrendPoint(periodName(y), m, c, share(c, m), mu, cu));
         }
         return out;
     }
@@ -449,7 +461,7 @@ public class AnalyticsService {
         List<Map<String, Object>> trend = new ArrayList<>();
         for (int y : years()) {
             Map<String, Object> point = new LinkedHashMap<>();
-            point.put("period", "MAT " + y);
+            point.put("period", periodName(y));
             for (Row r : annual) point.put(r.label(Dim.SUPER_CHANNEL), r.sales(y));
             trend.add(point);
         }

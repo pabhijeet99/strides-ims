@@ -39,8 +39,8 @@ export default function CompetitorVsPage() {
   const s = data?.strides
   const k = data?.rival
   const fmt = amount(basis)
-  const cur = data ? `MAT ${data.year}` : ''
-  const prev = data ? `MAT ${data.previousYear}` : ''
+  const cur = data ? (data.periodLabel || `MAT ${data.year}`) : ''
+  const prev = data ? (data.previousLabel || `MAT ${data.previousYear}`) : ''
   const word = basis === 'VOLUME' ? 'volume' : 'sales'
   const counts = data?.counts
   const mols = (data?.molecules || []).filter((m) => scope === 'ALL' || (scope === 'S_LEADS' ? m.presence === 'BOTH' && m.leads === 'STRIDES'

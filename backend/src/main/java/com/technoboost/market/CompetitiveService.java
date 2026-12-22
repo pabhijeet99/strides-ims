@@ -93,8 +93,8 @@ public class CompetitiveService {
         int y = analytics.year(f);
         int py = y - 1;
         long client = analytics.clientId();
-        String cur = "MAT " + y;
-        String prev = "MAT " + py;
+        String cur = analytics.periodName(y);
+        String prev = analytics.periodName(py);
 
         List<Row> famCorp = cube.annual(f, Dim.FAMILY, Dim.CORPORATION);
         // Overall market = all tracked molecules in the filter, aggregated by company.
@@ -244,13 +244,17 @@ public class CompetitiveService {
                     "Rank #1 by " + basisWord(b) + "; Strides growth above market growth"));
         }
 
-        List<Signal> opps = top(signals, "OPPORTUNITY", 12);
-        List<Signal> risks = top(signals, "RISK", 12);
+        boolean comparable = comparable(py);
+        insights = levelOnly(insights, comparable);
+        List<Signal> opps = top(levelOnlySignals(signals, comparable), "OPPORTUNITY", 12);
+        List<Signal> risks = top(levelOnlySignals(signals, comparable), "RISK", 12);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("basis", b.name());
         out.put("year", y);
         out.put("previousYear", py);
+        out.put("periodLabel", analytics.periodName(y));
+        out.put("previousLabel", analytics.periodName(py));
         out.put("position", position);
         out.put("insights", insights);
         out.put("opportunities", opps);
@@ -274,8 +278,8 @@ public class CompetitiveService {
         int y = analytics.year(f);
         int py = y - 1;
         long client = analytics.clientId();
-        String cur = "MAT " + y;
-        String prev = "MAT " + py;
+        String cur = analytics.periodName(y);
+        String prev = analytics.periodName(py);
 
         List<Row> rows = cube.annual(ff, Dim.CORPORATION);
         Map<String, Object> family = jdbc.queryForList(
@@ -320,7 +324,7 @@ public class CompetitiveService {
         List<Map<String, Object>> annualPoints = new ArrayList<>();
         for (int yy : years) {
             final int year = yy;
-            annualPoints.add(point("MAT " + yy, rows, keyOf, r -> b.of(r, year), r -> r.sales(year), r -> r.units(year), null));
+            annualPoints.add(point(analytics.periodName(yy), rows, keyOf, r -> b.of(r, year), r -> r.sales(year), r -> r.units(year), null));
         }
         // Ranks per year for the trend tooltip.
         for (int i = 0; i < years.size(); i++) addRanks(annualPoints.get(i), rows, keyOf, b, years.get(i));
@@ -330,13 +334,15 @@ public class CompetitiveService {
         out.put("basis", b.name());
         out.put("year", y);
         out.put("previousYear", py);
+        out.put("periodLabel", analytics.periodName(y));
+        out.put("previousLabel", analytics.periodName(py));
         out.put("kpis", kpis);
         out.put("series", series);
         out.put("annual", annualPoints);
         out.put("monthly", monthly(ff, y, b, client, keyOf));
         out.put("companies", s.companies().stream().filter(k -> k.current() > 0 || k.previous() > 0).toList());
-        out.put("insights", observe(s, b, cur, prev, "in this molecule"));
-        out.put("signals", signals(s, familyId, (String) family.get("name"), b, cur, prev));
+        out.put("insights", levelOnly(observe(s, b, cur, prev, "in this molecule"), comparable(py)));
+        out.put("signals", levelOnlySignals(signals(s, familyId, (String) family.get("name"), b, cur, prev), comparable(py)));
         out.put("rules", rules);
         return out;
     }
@@ -484,8 +490,8 @@ public class CompetitiveService {
                 .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("Corporation", "id", corpId));
         int y = analytics.year(f);
         int py = y - 1;
-        String cur = "MAT " + y;
-        String prev = "MAT " + py;
+        String cur = analytics.periodName(y);
+        String prev = analytics.periodName(py);
 
         List<Row> famCorp = cube.annual(f, Dim.FAMILY, Dim.CORPORATION);
         MarketStats all = stats(famCorp, y, b, client);
@@ -501,7 +507,7 @@ public class CompetitiveService {
         for (int yy : years) {
             Map<Long, Double> byCorp = new HashMap<>();
             for (Row r : famCorp) byCorp.merge(r.id(Dim.CORPORATION), b.of(r, yy), Double::sum);
-            Map<String, Object> p = pairPoint("MAT " + yy, byCorp, client, corpId, prevPoint);
+            Map<String, Object> p = pairPoint(analytics.periodName(yy), byCorp, client, corpId, prevPoint);
             annual.add(p);
             prevPoint = p;
         }
@@ -742,6 +748,8 @@ public class CompetitiveService {
         out.put("basis", b.name());
         out.put("year", y);
         out.put("previousYear", py);
+        out.put("periodLabel", analytics.periodName(y));
+        out.put("previousLabel", analytics.periodName(py));
         out.put("market", market);
         out.put("strides", s);
         out.put("rival", k);
@@ -751,9 +759,9 @@ public class CompetitiveService {
         out.put("annual", annual);
         out.put("monthly", monthly);
         out.put("molecules", mols);
-        out.put("observations", obs);
-        out.put("opportunities", opp);
-        out.put("risks", risk);
+        out.put("observations", levelOnly(obs, comparable(py)));
+        out.put("opportunities", levelOnlySignals(opp, comparable(py)));
+        out.put("risks", levelOnlySignals(risk, comparable(py)));
         out.put("rules", rules);
         return out;
     }
@@ -877,6 +885,37 @@ public class CompetitiveService {
         if (c.shareChangePp() != null && c.shareChangePp() >= rules.shareChangePp()) return "GAINING";
         if (c.shareChangePp() != null && c.shareChangePp() <= -rules.shareChangePp()) return "LOSING";
         return "STABLE";
+    }
+
+    // ------------------------------------------------------------------ rules: no earlier period
+
+    /** True when the loaded file has the period before {@code py + 1}, so changes can be measured. */
+    private boolean comparable(int py) {
+        return analytics.years().contains(py);
+    }
+
+    /** Rules that only need the current period (rank, presence, who sells more); all others compare with the previous one. */
+    private static boolean levelRule(String rule) {
+        if (rule == null) return false;
+        String r = rule.toLowerCase(Locale.ROOT);
+        if (r.contains("growth") || r.contains("change") || r.contains("versus") || r.contains("gain") || r.contains("los")
+                || r.contains("fell") || r.contains("year") || r.contains("narrow") || r.contains("reduced")) return false;
+        return r.startsWith("rank") || r.equals("strides not present") || r.equals("competitor sales = 0")
+                || r.equals("count of molecules by who sells more") || r.equals("strides rank #1")
+                || r.equals("competitor present, strides absent");
+    }
+
+    private static List<Observation> levelOnly(List<Observation> obs, boolean comparable) {
+        if (comparable) return obs;
+        List<Observation> out = new ArrayList<>();
+        out.add(new Observation("neutral", "The loaded file has no earlier period to compare with, so growth, share change"
+                + " and rank movement are not shown. These observations use the current period only.", "No earlier period in the data"));
+        obs.stream().filter(o -> levelRule(o.rule())).forEach(out::add);
+        return out;
+    }
+
+    private static List<Signal> levelOnlySignals(List<Signal> sig, boolean comparable) {
+        return comparable ? sig : sig.stream().filter(x -> levelRule(x.rule())).toList();
     }
 
     // ------------------------------------------------------------------ rules: observations

@@ -98,7 +98,7 @@ public class ImportEngine {
                     holder[0] = ImportLayout.fromHeader(cells);
                     return false;
                 });
-                if (chosen == null && holder[0] != null && holder[0].index(Dim.PRODUCT_MAPPING) != null) {
+                if (chosen == null && looksLikeMarketData(holder[0])) {
                     chosen = s;
                     layout = holder[0];
                 } else {
@@ -107,7 +107,7 @@ public class ImportEngine {
                 }
             }
             if (chosen == null) {
-                return fail(batchId, batchIssues, "No worksheet with a 'Product Mapping' header was found", started, null);
+                return fail(batchId, batchIssues, "No worksheet with Combined Molecule, Corporation and Sales/Units/Eaches columns was found", started, null);
             }
             List<Dim> missing = layout.missingRequired();
             for (Dim d : missing) {
@@ -118,6 +118,17 @@ public class ImportEngine {
             }
             if (!missing.isEmpty() || layout.measures().isEmpty()) {
                 return fail(batchId, batchIssues, "Header validation failed", started, chosen.name());
+            }
+            if (layout.index(Dim.PRODUCT_MAPPING) == null) {
+                batchIssues.add(new Issue(1, "INFO", "PRODUCT_MAPPING_FROM_MOLECULE", Dim.PRODUCT_MAPPING.header, null,
+                        "The file has no 'Product Mapping' column; product families are taken from 'Combined Molecule'"));
+            }
+            if (layout.index(Dim.MAPPING) == null) {
+                batchIssues.add(new Issue(1, "INFO", "MAPPING_DERIVED", Dim.MAPPING.header, null,
+                        "The file has no 'Mapping' column; it is computed as Combined Molecule & Form for every row"));
+            }
+            if (layout.derivedNote() != null) {
+                batchIssues.add(new Issue(1, "INFO", "MAT_DERIVED_FROM_MONTHS", "measures", null, layout.derivedNote()));
             }
             for (String u : layout.unknownColumns()) {
                 batchIssues.add(new Issue(1, "WARNING", "UNKNOWN_COLUMN", u, null, "Column '" + u + "' is not recognised and was ignored"));
@@ -222,6 +233,18 @@ public class ImportEngine {
             String v = idx == null ? null : cells.get(idx);
             r.dim[d.ordinal()] = v == null || v.isBlank() ? null : v.trim();
         }
+        if (r.d(Dim.PRODUCT_MAPPING) == null && r.d(Dim.MOLECULE) != null) {
+            r.dim[Dim.PRODUCT_MAPPING.ordinal()] = r.d(Dim.MOLECULE);
+            if (layout.index(Dim.PRODUCT_MAPPING) != null) {
+                r.issue("INFO", "PRODUCT_MAPPING_FROM_MOLECULE", "Product Mapping", null,
+                        "Product Mapping was blank; Combined Molecule is used as the product family");
+            }
+        }
+        if (r.d(Dim.CHANNEL) == null && r.d(Dim.SUPER_CHANNEL) != null) {
+            r.dim[Dim.CHANNEL.ordinal()] = r.d(Dim.SUPER_CHANNEL) + " (channel not given)";
+            r.issue("WARNING", "CHANNEL_BLANK", "Channel", null,
+                    "Channel was blank; the row is kept under its super channel " + r.d(Dim.SUPER_CHANNEL));
+        }
         for (Dim d : Dim.values()) {
             if (d.required && r.d(d) == null) {
                 r.issue("ERROR", "REQUIRED_FIELD", d.header, null, d.header + " is required");
@@ -262,7 +285,10 @@ public class ImportEngine {
         if (r.d(Dim.MOLECULE) != null && form != null) {
             String expected = r.d(Dim.MOLECULE) + form;
             String actual = r.d(Dim.MAPPING);
-            if (actual == null) {
+            if (actual == null && layout.index(Dim.MAPPING) == null) {
+                r.mappingKey = expected;
+                r.mappingDerived = true;
+            } else if (actual == null) {
                 r.mappingKey = expected;
                 r.mappingDerived = true;
                 r.issue("INFO", "MAPPING_DERIVED", "Mapping", null,
@@ -279,6 +305,7 @@ public class ImportEngine {
         r.values = new BigDecimal[ms.size()];
         boolean any = false;
         for (int i = 0; i < ms.size(); i++) {
+            if (ms.get(i).derived()) continue;
             String raw = cells.get(ms.get(i).index());
             if (raw == null || raw.isBlank()) continue;
             try {
@@ -291,6 +318,17 @@ public class ImportEngine {
             } catch (NumberFormatException e) {
                 r.issue("ERROR", "NUMERIC_FORMAT", ms.get(i).header(), raw, "Value is not a number");
             }
+        }
+        for (int i = 0; i < ms.size(); i++) {
+            MeasureColumn c = ms.get(i);
+            if (!c.derived()) continue;
+            BigDecimal sum = null;
+            for (int j = 0; j < ms.size(); j++) {
+                MeasureColumn mc = ms.get(j);
+                if (mc.annual() || mc.measure() != c.measure() || r.values[j] == null || !c.derivedFrom().contains(mc.month())) continue;
+                sum = (sum == null ? BigDecimal.ZERO : sum).add(r.values[j]);
+            }
+            r.values[i] = sum;
         }
         if (!any) {
             r.issue("WARNING", "NO_MEASURES", "measures", null, "Row has no sales, units or eaches in any period");
@@ -602,7 +640,13 @@ public class ImportEngine {
                 FROM mkt_record r JOIN md_sku s ON s.id = r.sku_id WHERE r.batch_id = ?""", batchId);
     }
 
+    private static boolean looksLikeMarketData(ImportLayout l) {
+        return l != null && (l.index(Dim.PRODUCT_MAPPING) != null || l.index(Dim.MOLECULE) != null)
+                && l.index(Dim.CORPORATION) != null && !l.measures().isEmpty();
+    }
+
     private String periodLabel(ImportLayout layout) {
+        if (layout.partialLabel() != null) return layout.partialLabel();
         List<Integer> y = layout.matYears();
         if (y.isEmpty()) return null;
         String mon = layout.matEndMonth() == null ? ""
