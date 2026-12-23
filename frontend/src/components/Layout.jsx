@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AI_PAGES } from '../lib/features.js'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { useUi } from '../contexts/UiContext.jsx'
@@ -18,8 +19,8 @@ const NAV = [
   { to: '/competitors', label: 'Competitors', ico: '⚑' },
   { to: '/channels', label: 'Channels', ico: '⇶' },
   { to: '/intelligence', label: 'Market intelligence', ico: '◎' },
-  { to: '/assistant', label: 'AI assistant', ico: '✦' },
-  { to: '/insights', label: 'AI insights', ico: '✧' },
+  { to: '/assistant', label: 'AI assistant', ico: '✦', ai: true },
+  { to: '/insights', label: 'AI insights', ico: '✧', ai: true },
   { section: 'Data' },
   { to: '/records', label: 'Record explorer', ico: '☰', perm: 'records' },
   { to: '/master-data', label: 'Master data', ico: '◫' },
@@ -155,7 +156,7 @@ export default function Layout() {
           <img className="brand-mark-img" src={logoMark} alt="Strides" />
           <div className="brand-text"><div className="brand-name">Market Intelligence</div><div className="brand-sub">IQVIA US generics · by Technoboost</div></div>
         </div>
-        {NAV.filter((n) => !n.perm || p[n.perm]).map((n, i) => n.section
+        {NAV.filter((n) => (!n.perm || p[n.perm]) && (!n.ai || AI_PAGES)).map((n, i) => n.section
           ? <div key={`sec${i}`} className="nav-section">{n.section}</div>
           : (
             <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" title={n.label}>

@@ -16,6 +16,7 @@ import ChannelsPage from './pages/ChannelsPage.jsx'
 import IntelligencePage from './pages/IntelligencePage.jsx'
 import AssistantPage from './pages/AssistantPage.jsx'
 import InsightsPage from './pages/InsightsPage.jsx'
+import { AI_PAGES } from './lib/features.js'
 import RecordsPage from './pages/RecordsPage.jsx'
 import MasterDataPage from './pages/MasterDataPage.jsx'
 import ImportsPage from './pages/ImportsPage.jsx'
@@ -49,8 +50,8 @@ export default function App() {
         <Route path="competitors/:id/profile" element={<CompetitorPage />} />
         <Route path="channels" element={<ChannelsPage />} />
         <Route path="intelligence" element={<IntelligencePage />} />
-        <Route path="assistant" element={<AssistantPage />} />
-        <Route path="insights" element={<InsightsPage />} />
+        <Route path="assistant" element={AI_PAGES ? <AssistantPage /> : <Navigate to="/" replace />} />
+        <Route path="insights" element={AI_PAGES ? <InsightsPage /> : <Navigate to="/" replace />} />
         <Route path="records" element={guard(<RecordsPage />, 'records')} />
         <Route path="master-data" element={<MasterDataPage />} />
         <Route path="master-data/:type" element={<MasterDataPage />} />

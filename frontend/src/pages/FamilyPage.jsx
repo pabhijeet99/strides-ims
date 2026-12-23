@@ -1,4 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom'
+import { AI_PAGES } from '../lib/features.js'
 import { api } from '../api/market.js'
 import { useAsync } from '../hooks/useAsync.js'
 import { apiFilter, useUi } from '../contexts/UiContext.jsx'
@@ -19,7 +20,7 @@ export default function FamilyPage() {
       <PageHead title={fam?.name || 'Product family'} sub={fam ? `${fam.molecule.replaceAll('!', ' + ')} · ${data.kpis.periodLabel}` : ''}>
         {fam && <Status value={fam.position} />}
         
-        <button className="btn primary" onClick={() => nav(`/assistant?q=${encodeURIComponent(`How is ${fam?.name} performing?`)}`)}>✦ Ask AI</button>
+        {AI_PAGES && <button className="btn primary" onClick={() => nav(`/assistant?q=${encodeURIComponent(`How is ${fam?.name} performing?`)}`)}>✦ Ask AI</button>}
       </PageHead>
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading || !fam ? <SkeletonCards n={5} /> : (
