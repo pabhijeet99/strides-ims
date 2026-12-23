@@ -25,6 +25,13 @@ public class AnalyticsController {
     private final IntelligenceService intelligence;
     private final CompetitiveService competitive;
     private final com.technoboost.market.NoPresenceService noPresence;
+    private final com.technoboost.market.CompetitorInsightsService competitorInsights;
+
+    @Operation(summary = "Competitor tab business insights: predefined cards with figures calculated from the data (no AI)")
+    @GetMapping("/competition/business-insights")
+    public ApiResponse<Map<String, Object>> competitionInsights(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", competitorInsights.insights(f.toFilter()));
+    }
 
     @Operation(summary = "No presence SKUs: molecule x form x strength sold in the market but not by Strides (no AI)")
     @GetMapping("/no-presence")

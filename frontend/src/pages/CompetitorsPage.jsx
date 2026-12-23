@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, download } from '../api/market.js'
 import { useAsync } from '../hooks/useAsync.js'
 import { apiFilter, useUi } from '../contexts/UiContext.jsx'
 import FilterBar from '../components/FilterBar.jsx'
 import DataGrid from '../components/DataGrid.jsx'
 import { Badge, Card, Delta, ErrorState, Kpi, PageHead, Skeleton, SkeletonCards, Tabs } from '../components/ui.jsx'
+import CompetitorBusinessInsights from '../components/CompetitorBusinessInsights.jsx'
 import { BasisToggle, Observations, Signals, amount } from '../components/competition.jsx'
 import { money, pct, pp, share } from '../lib/format.js'
 
@@ -25,9 +26,25 @@ export default function CompetitorsPage() {
   const [basis, setBasis] = useState(() => sessionStorage.getItem('smi_basis') || 'VALUE')
   const changeBasis = (b) => { sessionStorage.setItem('smi_basis', b); setBasis(b) }
   const [tab, setTab] = useState('molecules')
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === 'insights' ? 'insights' : 'overview'
+  const setView = (v) => setParams(v === 'insights' ? { view: 'insights' } : {}, { replace: true })
   const f = apiFilter(filters)
-  const ov = useAsync(() => api.competition({ ...f, basis }), [JSON.stringify(f), basis])
-  const corps = useAsync(() => api.corporations(f), [JSON.stringify(f)])
+  const ov = useAsync(() => (view === 'overview' ? api.competition({ ...f, basis }) : Promise.resolve(null)), [JSON.stringify(f), basis, view])
+  const corps = useAsync(() => (view === 'overview' ? api.corporations(f) : Promise.resolve(null)), [JSON.stringify(f), view])
+  const subTabs = <div className="ci-view"><Tabs value={view} onChange={setView} tabs={[
+    { id: 'overview', label: 'Competitor overview' }, { id: 'insights', label: 'Business Insights' }]} /></div>
+
+  if (view === 'insights') {
+    return (
+      <>
+        <PageHead title="Competitor intelligence" sub="Business Insights · predefined insight cards with figures calculated from the loaded data" />
+        {subTabs}
+        <FilterBar />
+        <CompetitorBusinessInsights filter={f} />
+      </>
+    )
+  }
   const d = ov.data
   const p = d?.position
   const fmt = amount(basis)
@@ -43,6 +60,7 @@ export default function CompetitorsPage() {
         <BasisToggle value={basis} onChange={changeBasis} />
         <button className="btn" onClick={() => download('/reports/competitors/export', f)}>⤓ Export Excel</button>
       </PageHead>
+      {subTabs}
       <FilterBar />
       {ov.error && <ErrorState error={ov.error} onRetry={ov.reload} />}
 

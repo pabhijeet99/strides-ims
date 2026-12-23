@@ -28,6 +28,7 @@ export const api = {
   corporations: (f) => get('/analytics/corporations', f),
   corporation: (id, f) => get(`/analytics/corporations/${id}`, f),
   competition: (f) => get('/analytics/competition', f),
+  competitionInsights: (f) => get('/analytics/competition/business-insights', f),
   competitionVersus: (id, f) => get(`/analytics/competition/companies/${id}`, f),
   competitionMolecule: (id, f) => get(`/analytics/competition/molecules/${id}`, f),
   channels: (f) => get('/analytics/channels', f),
