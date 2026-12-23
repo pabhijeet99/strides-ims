@@ -503,18 +503,3 @@ table.data.compact td > div { white-space: normal; }
 [data-theme="dark"] .sidebar .logo-dark-mode.brand-logo { display: block !important; }
 [data-theme="dark"] .shell.collapsed .sidebar .logo-dark-mode.brand-logo { display: none !important; }
 .auth-hero .brand-sub { color: #44614f; }
-
-/* ---------- Business insights (fixed text) ---------- */
-.bi-banner { background: var(--accent-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 10px; font-size: 13px; }
-.bi-banner.bi-stale { background: var(--warn-soft); border-color: var(--warn); }
-.bi-tabs { margin-bottom: 10px; }
-.bi-card { margin-bottom: 12px; border-left: 4px solid var(--border-strong); }
-.bi-card.bi-info { border-left-color: var(--info); }
-.bi-card.bi-good { border-left-color: var(--good); }
-.bi-card.bi-bad { border-left-color: var(--bad); }
-.bi-card.bi-accent { border-left-color: var(--accent); }
-.bi-list { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
-.bi-list li::marker { color: var(--text-muted); font-weight: 600; }
-.bi-title { font-weight: 600; color: var(--text-primary); }
-.bi-text { color: var(--text-secondary); line-height: 1.5; margin-top: 2px; }
-@media print { .sidebar, .topbar, .bi-tabs, .page-head .btn { display: none !important; } .bi-card { break-inside: avoid; } }
