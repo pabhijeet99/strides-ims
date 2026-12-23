@@ -41,7 +41,7 @@ export default function LoginPage() {
         <ul>
           <li>Validated, reconciled Excel imports with maker-checker approval</li>
           <li>Executive dashboards, portfolio, competitor and channel analytics</li>
-          <li>AI assistant that cites its sources and never changes records</li>
+          <li>Rule-based competitor insights calculated from your own data</li>
         </ul>
         <div className="small" style={{ opacity: 0.75 }}>Confidential client data. Access is logged.</div>
       </div>

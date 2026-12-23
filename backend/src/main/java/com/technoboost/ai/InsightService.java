@@ -4,7 +4,6 @@ import com.technoboost.common.CurrentUser;
 import com.technoboost.common.Json;
 import com.technoboost.common.PageRequestParams;
 import com.technoboost.dto.response.PagedResponse;
-import com.technoboost.enums.Role;
 import com.technoboost.exception.BadRequestException;
 import com.technoboost.exception.ResourceNotFoundException;
 import com.technoboost.imports.ImportService.BatchPublishedEvent;
@@ -65,9 +64,8 @@ public class InsightService {
     public void onPublished(BatchPublishedEvent event) {
         if (!settings.getBool(SettingService.AI_AUTO_INSIGHTS, true)) return;
         try {
-            int n = generate(event.batchId(), "system");
-            notifications.notifyRole(Role.ROLE_ANALYST, n + " new insights to review",
-                    "Generated for the newly published dataset", "INFO", "/insights");
+            // No notification: the AI insights page is hidden (23 Dec 2026), so there is nothing to review in the app.
+            generate(event.batchId(), "system");
         } catch (Exception e) {
             log.error("Insight generation failed for batch {}", event.batchId(), e);
         }
