@@ -13,6 +13,7 @@ import { ToolbarSlot, useDebounced } from './ui.jsx'
 const NAV = [
   { section: 'Insight' },
   { to: '/', label: 'Executive dashboard', ico: '◧', end: true },
+  { to: '/business-insights', label: 'Business insights', ico: '❖' },
   { to: '/portfolio', label: 'Product portfolio', ico: '▦' },
   { to: '/no-presence', label: 'No presence SKUs', ico: '○' },
   { to: '/competitors', label: 'Competitors', ico: '⚑' },
@@ -34,7 +35,7 @@ const NAV = [
 ]
 
 const CRUMB_NAMES = {
-  portfolio: 'Product portfolio', 'no-presence': 'No presence SKUs', competitors: 'Competitors', channels: 'Channels', intelligence: 'Market intelligence',
+  portfolio: 'Product portfolio', 'no-presence': 'No presence SKUs', 'business-insights': 'Business insights', competitors: 'Competitors', channels: 'Channels', intelligence: 'Market intelligence',
   assistant: 'AI assistant', insights: 'AI insights', records: 'Record explorer', 'master-data': 'Master data',
   imports: 'Excel imports', 'data-quality': 'Data quality', reports: 'Reports', approvals: 'Approvals', audit: 'Audit trail',
   users: 'Users & access', settings: 'Settings', notifications: 'Notifications',

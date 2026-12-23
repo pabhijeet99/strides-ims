@@ -5,3 +5,6 @@
 backend/data/
 *.xlsx
 docs/screenshots/
+
+# Business insights text holds client figures: kept on this PC only
+frontend/public/business-insights.json
