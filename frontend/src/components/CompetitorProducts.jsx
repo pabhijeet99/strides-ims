@@ -12,7 +12,8 @@ import { compact, money, num, pct, share } from '../lib/format.js'
  * All figures come from one backend call (/analytics/competition/products); this component only sums them up the
  * hierarchy and draws them. Opportunity scores are calculated by the backend's single scoring method.
  */
-const LEVELS = ['Molecule', 'Strength', 'Product/Form description', 'Pack size', 'SKU']
+const LEVELS = ['Molecule', 'Product', 'Strength', 'Variant', 'SKU']
+const LEVEL_HELP = 'Molecule › Product (molecule + dosage form) › Strength › Variant (product + strength + Pack Size-Pack Quantity, e.g. 100MG - 1-100) › SKU'
 const SEP = '~'
 
 export default function CompetitorProducts({ filter }) {
@@ -42,11 +43,11 @@ export default function CompetitorProducts({ filter }) {
 
   const crumbs = [{ label: 'All molecules', path: [] }]
   if (path[0]) crumbs.push({ label: model.molName.get(Number(path[0])) || path[0], path: path.slice(0, 1) })
-  if (path.length > 1) crumbs.push({ label: path[1] || '(no strength)', path: path.slice(0, 2) })
-  if (path.length > 2) crumbs.push({ label: path[2], path: path.slice(0, 3) })
-  if (path.length > 3) crumbs.push({ label: `Pack ${path[3]}`, path: path.slice(0, 4) })
-  const productKey = path.length >= 4 ? path.slice(0, 4).join('|') : null
-  const product = productKey ? model.products.get(productKey) : null
+  const product = path.length >= 2 ? model.products.get(path.slice(0, 2).join('|')) : null
+  const variant = path.length >= 4 ? model.variants.get(path.slice(0, 4).join('|')) : null
+  if (path.length > 1) crumbs.push({ label: product?.name || path[1], path: path.slice(0, 2) })
+  if (path.length > 2) crumbs.push({ label: path[2] || '(no strength)', path: path.slice(0, 3) })
+  if (path.length > 3) crumbs.push({ label: `Variant ${variant?.name || path[3]}`, path: path.slice(0, 4) })
   const molecule = path[0] ? model.molecules.get(Number(path[0])) : null
   const drill = (n) => { if (level < 4) goTo([...path, n.id]) }
   const childLabel = LEVELS[level]
@@ -55,7 +56,7 @@ export default function CompetitorProducts({ filter }) {
   return (
     <>
       <Card title="Product treemap" bodyClass="card-body"
-            sub={`${d.periodLabel}${d.comparable ? ` vs ${d.previousLabel}` : ''} · ${LEVELS.join(' › ')} · tile size: ${sizeBy === 'units' ? 'sales volume (units)' : 'sales value (US$)'}${companyName ? ` · ${companyName} only` : ''}`}>
+            sub={`${d.periodLabel}${d.comparable ? ` vs ${d.previousLabel}` : ''} · ${LEVEL_HELP} · tile size: ${sizeBy === 'units' ? 'sales volume (units)' : 'sales value (US$)'}${companyName ? ` · ${companyName} only` : ''}`}>
         <div className="tm-controls">
           <label className="tm-field">Size
             <Seg value={sizeBy} onChange={(v) => setParam({ size: v === 'units' ? 'units' : '' })}
@@ -73,6 +74,7 @@ export default function CompetitorProducts({ filter }) {
             </select>
           </label>
         </div>
+        <div className="small muted" style={{ marginBottom: 6 }}>In this period and filters: {model.counts.molecules} molecules · {model.counts.products} products · {model.counts.variants} variants · {num(model.counts.skus)} SKUs with sales · products are {d.productBasis}</div>
         <nav className="tm-crumbs" aria-label="Treemap level">
           {path.length > 0 && <button className="btn sm" onClick={() => goTo(path.slice(0, -1))}>← Back</button>}
           {crumbs.map((c, i) => (
@@ -98,23 +100,20 @@ export default function CompetitorProducts({ filter }) {
         <Legend colorBy={colorBy} level={level} company={companyName} />
       </Card>
 
-      {(molecule || product) && (
-        <div className="grid g2">
-          {molecule && <ScoreCard title={`Molecule score · ${molecule.name}`} score={molecule.score} b={molecule.breakdown}
-                                  note={`Ranked against all ${model.molecules.size} molecules in the same period and filters. This is the same score as the Product portfolio and product details pages.`}
-                                  facts={[['Market', money(molecule.market)], ['Market growth', pct(molecule.growthPct)],
-                                    ['Strides share', share(molecule.sharePct)], ['Strides rank', molecule.stridesRank ? `#${molecule.stridesRank}` : 'not present'],
-                                    ['Companies', molecule.companies], ['Products (strength · form · pack)', molecule.products]]}
-                                  action={<a href="#" onClick={(e) => { e.preventDefault(); nav(`/competitors/molecule/${molecule.id}`) }}>Open molecule competition →</a>} />}
-          {product ? <ScoreCard title={`Product score · ${product.strength || '(no strength)'} · ${product.form} · pack ${product.pack}`} score={product.score} b={product.breakdown}
-                                note={`Ranked against all ${model.scoredProducts} products (molecule + strength + form + pack size) in the same period and filters. A SKU belongs to one company, so it carries its product's score.`}
-                                facts={[['Market', money(product.market)], ['Market growth', pct(product.growthPct)], ['Volume', `${num(product.units)} units`],
-                                  ['Strides share', share(product.sharePct)], ['Strides rank', product.stridesRank ? `#${product.stridesRank} of ${product.companies}` : `not present (${product.companies} companies)`],
-                                  ['Leader', product.leader ? `${product.leader} (${share(product.leaderSharePct)})` : '–']]} />
-            : molecule && <Card title="Product scores" sub="Opportunity scores are calculated for molecules and for products (pack level)">
-              <div className="small muted">Drill down to a pack size to see that product's score and its SKUs by company.
-                Strength and form levels are groupings of products, so they show sales, growth and share but no separate score.</div>
-            </Card>}
+      {molecule && (
+        <div className="grid g3">
+          <ScoreCard title={`Molecule score · ${molecule.name}`} score={molecule.score} b={molecule.breakdown}
+                     note={`Ranked against all ${model.molecules.size} molecules in the same period and filters. Same score as the Product portfolio and product details pages.`}
+                     facts={[['Market', money(molecule.market)], ['Market growth', pct(molecule.growthPct)],
+                       ['Strides share', share(molecule.sharePct)], ['Strides rank', molecule.stridesRank ? `#${molecule.stridesRank}` : 'not present'],
+                       ['Companies', molecule.companies], ['Products · variants', `${molecule.products} · ${molecule.variants}`]]}
+                     action={<a href="#" onClick={(e) => { e.preventDefault(); nav(`/competitors/molecule/${molecule.id}`) }}>Open molecule competition →</a>} />
+          {product ? <GroupScore g={product} title={`Product score · ${product.name}`}
+                                 note={`Product = molecule + dosage form (${d.productBasis}). Ranked against all ${model.scored.products} products in the same period and filters.`} />
+            : <HintCard text="Click a product to see its score. Products are scored against all products, variants against all variants." />}
+          {variant ? <GroupScore g={variant} title={`Variant score · ${variant.name}`}
+                                 note={`Variant = product + strength + size. Ranked against all ${model.scored.variants} variants in the same period and filters. A SKU belongs to one company, so it carries its variant's score.`} />
+            : <HintCard text="Drill down to a variant to see its score and its SKUs by company. The strength level groups variants, so it shows sales, growth and share but no separate score." />}
         </div>
       )}
 
@@ -134,6 +133,7 @@ export default function CompetitorProducts({ filter }) {
 
 function buildModel(d) {
   const products = new Map(d.products.map((p) => [p.key, p]))
+  const variants = new Map(d.variants.map((v) => [v.key, v]))
   const molecules = new Map(d.molecules.map((m) => [m.id, m]))
   const molName = new Map(d.molecules.map((m) => [m.id, m.name]))
   d.products.forEach((p) => { if (!molName.has(p.familyId)) molName.set(p.familyId, p.molecule) })
@@ -146,8 +146,12 @@ function buildModel(d) {
     corpTotals.set(s.corpId, t)
   }
   const corpList = [...corpTotals.values()].filter((c) => c.sales > 0).sort((a, b) => (b.client - a.client) || a.name.localeCompare(b.name))
-  const skus = d.skus.map((s) => ({ ...s, parts: s.productKey.split('|') }))
-  return { products, molecules, molName, corpNames, corpList, skus, scoredProducts: d.products.filter((p) => p.score !== null).length }
+  const skus = d.skus.map((s) => ({ ...s, parts: s.variantKey.split('|') }))
+  const counts = { molecules: new Set(d.products.filter((p) => p.market > 0).map((p) => p.familyId)).size,
+    products: d.products.filter((p) => p.market > 0).length, variants: d.variants.filter((v) => v.market > 0).length,
+    skus: d.skus.filter((x) => x.sales > 0).length }
+  const scored = { products: d.products.filter((p) => p.score !== null).length, variants: d.variants.filter((v) => v.score !== null).length }
+  return { products, variants, molecules, molName, corpNames, corpList, skus, counts, scored }
 }
 
 /** Children of the current path, summed from SKU rows so every level adds up exactly to its parent. */
@@ -156,13 +160,13 @@ function childNodes(model, path, company, sizeBy) {
   const inPath = (s) => path.every((v, i) => s.parts[i] === v)
   const rows = model.skus.filter((s) => path.length === 0 || inPath(s))
   if (path.length >= 4) {
-    const product = model.products.get(path.slice(0, 4).join('|'))
+    const variant = model.variants.get(path.slice(0, 4).join('|'))
     return rows.filter((s) => !co || s.corpId === co).map((s) => ({
       id: `${s.skuId}-${s.corpId}`, name: s.ndcLabel, sub: `${s.corp} · ${s.packDesc}`, corp: s.corp, corpId: s.corpId, client: s.client,
       size: sizeBy === 'units' ? s.units : s.sales, sales: s.sales, units: s.units, salesPrev: s.salesPrev, unitsPrev: s.unitsPrev,
       growthPct: g(s.sales, s.salesPrev), volumeGrowthPct: g(s.units, s.unitsPrev),
-      sharePct: product?.market ? (s.sales / product.market) * 100 : null, shareLabel: 'Share of product',
-      score: product?.score ?? null, rank: null, companies: null, leaf: true,
+      sharePct: variant?.market ? (s.sales / variant.market) * 100 : null, shareLabel: 'Share of variant',
+      score: variant?.score ?? null, rank: null, companies: null, leaf: true,
     })).filter((n) => n.size > 0 || n.sales > 0)
   }
   const groups = new Map()
@@ -177,7 +181,7 @@ function childNodes(model, path, company, sizeBy) {
     if (s.client) { n.sSales += s.sales; n.sPrev += s.salesPrev }
     if (!co || s.corpId === co) { n.cSales += s.sales; n.cPrev += s.salesPrev; n.cUnits += s.units; n.cUnitsPrev += s.unitsPrev }
     n.corp.set(s.corpId, (n.corp.get(s.corpId) || 0) + s.sales)
-    if (s.sales > 0) n.products.add(s.productKey)
+    if (s.sales > 0) n.products.add(s.variantKey)
   }
   const level = path.length
   const clientId = model.corpList.find((c) => c.client)?.id
@@ -188,8 +192,9 @@ function childNodes(model, path, company, sizeBy) {
     let score = null
     let breakdown = null
     if (level === 0) { const m = model.molecules.get(Number(n.id)); name = model.molName.get(Number(n.id)) || n.id; score = m?.score ?? null; breakdown = m?.breakdown }
-    if (level === 1 && !n.id) name = '(no strength)'
-    if (level === 3) { const p = model.products.get([...path, n.id].join('|')); score = p?.score ?? null; breakdown = p?.breakdown; name = `Pack ${n.id}` }
+    if (level === 1) { const p = model.products.get([...path, n.id].join('|')); score = p?.score ?? null; breakdown = p?.breakdown; name = p?.name || n.id }
+    if (level === 2 && !n.id) name = '(no strength)'
+    if (level === 3) { const v = model.variants.get([...path, n.id].join('|')); score = v?.score ?? null; breakdown = v?.breakdown; name = v?.name || n.id }
     return {
       id: n.id, name, size: sizeBy === 'units' ? n.cUnits : n.cSales,
       sales: n.cSales, units: n.cUnits, salesPrev: n.cPrev, unitsPrev: n.cUnitsPrev,
@@ -215,15 +220,15 @@ function nodeColumns(level, sizeBy, fmtSize, companyName) {
     { key: 'units', label: 'Volume (units)', num: true, render: (r) => num(r.units) },
     { key: 'growthPct', label: 'Value growth', num: true, render: (r) => <Delta v={r.growthPct} /> },
     { key: 'volumeGrowthPct', label: 'Volume growth', num: true, render: (r) => <Delta v={r.volumeGrowthPct} /> },
-    { key: 'sharePct', label: level === 4 ? 'Share of product' : companyName ? 'Company share' : 'Strides share', num: true, render: (r) => share(r.sharePct) },
+    { key: 'sharePct', label: level === 4 ? 'Share of variant' : companyName ? 'Company share' : 'Strides share', num: true, render: (r) => share(r.sharePct) },
   )
   if (level < 4) {
     cols.push({ key: 'rank', label: 'Strides rank', num: true, sortValue: (r) => r.rank ?? 999, render: (r) => (r.rank ? `#${r.rank}` : '–') },
       { key: 'companies', label: 'Companies', num: true },
       { key: 'leader', label: 'Leader', render: (r) => <span className="small">{r.leader || '–'}</span> })
   }
-  if (level === 0 || level === 3) cols.push({ key: 'score', label: 'Opportunity score', num: true, sortValue: (r) => r.score ?? -1, render: (r) => (r.score === null ? '–' : r.score.toFixed(1)) })
-  if (level === 0) cols.push({ key: 'products', label: 'Products', num: true })
+  if (level !== 2 && level !== 4) cols.push({ key: 'score', label: 'Opportunity score', num: true, sortValue: (r) => r.score ?? -1, render: (r) => (r.score === null ? '–' : r.score.toFixed(1)) })
+  if (level < 3) cols.push({ key: 'products', label: 'Variants', num: true })
   return cols
 }
 
@@ -336,7 +341,7 @@ function Treemap({ nodes, colorBy, level, onClick, fmtSize, comparable, company 
             <tr><td>{tip.n.shareLabel}</td><td>{share(tip.n.sharePct)}</td></tr>
             {!tip.n.leaf && <tr><td>Strides rank</td><td>{tip.n.rank ? `#${tip.n.rank} of ${tip.n.companies}` : `not present (${tip.n.companies} companies)`}</td></tr>}
             {!tip.n.leaf && tip.n.leader && <tr><td>Leader</td><td>{tip.n.leader}</td></tr>}
-            {(level === 0 || level === 3) && <tr><td>Opportunity score</td><td>{tip.n.score === null ? '–' : tip.n.score.toFixed(1)}</td></tr>}
+            {level !== 2 && <tr><td>{level === 4 ? 'Variant score' : 'Opportunity score'}</td><td>{tip.n.score === null ? '–' : tip.n.score.toFixed(1)}</td></tr>}
           </tbody></table>
           {company && !tip.n.leaf && <div className="small muted">Values are {company}'s; share is {company}'s share of the market.</div>}
           {onClick && <div className="small muted">Click to open</div>}
@@ -354,16 +359,27 @@ function Legend({ colorBy, level, company }) {
     <div className="tm-legend small">
       {colorBy === 'growth' && <><span>−30% or less</span><span className="tm-ramp" style={grad(BAD, MID, GOOD)} /><span>+30% or more</span>
         <span className="tm-sw" style={{ background: rgb(NONE) }} /> no earlier period to compare</>}
-      {colorBy === 'share' && <><span>0%</span><span className="tm-ramp" style={grad(SEQ_LO, SEQ_HI)} /><span>50%+ {level === 4 ? 'share of the product' : company ? `${company} share` : 'Strides share'}</span>
+      {colorBy === 'share' && <><span>0%</span><span className="tm-ramp" style={grad(SEQ_LO, SEQ_HI)} /><span>50%+ {level === 4 ? 'share of the variant' : company ? `${company} share` : 'Strides share'}</span>
         <span className="tm-sw" style={{ background: rgb(NONE) }} /> no sales</>}
       {colorBy === 'score' && <><span>score 20</span><span className="tm-ramp" style={grad(SCORE_LO, SCORE_HI)} /><span>80+</span>
-        <span className="tm-sw" style={{ background: rgb(NONE) }} /> {level === 0 || level === 3 ? 'no score' : 'scores exist at molecule and pack level only'}</>}
+        <span className="tm-sw" style={{ background: rgb(NONE) }} /> {level !== 2 ? 'no score' : 'scores exist at molecule, product and variant level'}</>}
       {colorBy === 'position' && (level === 4
         ? <><span className="tm-sw" style={{ background: rgb(GOOD) }} /> Strides SKU <span className="tm-sw" style={{ background: rgb(MID) }} /> competitor SKU</>
         : <><span className="tm-sw" style={{ background: rgb(GOOD) }} /> Strides is #1 <span className="tm-sw" style={{ background: 'rgb(52,152,219)' }} /> #2–3
           <span className="tm-sw" style={{ background: 'rgb(230,150,30)' }} /> #4 or lower <span className="tm-sw" style={{ background: rgb(NONE) }} /> Strides not present</>)}
     </div>
   )
+}
+
+function GroupScore({ g, title, note }) {
+  return <ScoreCard title={title} score={g.score} b={g.breakdown} note={note}
+                    facts={[['Market', money(g.market)], ['Market growth', pct(g.growthPct)], ['Volume', `${num(g.units)} units`],
+                      ['Strides share', share(g.sharePct)], ['Strides rank', g.stridesRank ? `#${g.stridesRank} of ${g.companies}` : `not present (${g.companies} companies)`],
+                      ['Leader', g.leader ? `${g.leader} (${share(g.leaderSharePct)})` : '–']]} />
+}
+
+function HintCard({ text }) {
+  return <Card title="Scores"><div className="small muted">{text}</div></Card>
 }
 
 function ScoreCard({ title, score, b, note, facts, action }) {
@@ -399,7 +415,7 @@ function CompanyTreemap({ d }) {
     for (const s of d.skus) {
       const c = m.get(s.corpId) || { id: s.corpId, name: s.corp, client: s.client, sales: 0, salesPrev: 0, units: 0, unitsPrev: 0, mol: new Map() }
       c.sales += s.sales; c.salesPrev += s.salesPrev; c.units += s.units; c.unitsPrev += s.unitsPrev
-      const fam = s.productKey.split('|')[0]
+      const fam = s.variantKey.split('|')[0]
       c.mol.set(fam, (c.mol.get(fam) || 0) + s.sales)
       m.set(s.corpId, c)
     }
