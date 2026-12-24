@@ -40,7 +40,7 @@ export default function CompetitorsPage() {
   if (view === 'products') {
     return (
       <>
-        <PageHead title="Competitor intelligence" sub="Products and companies · molecule › strength › form › pack size › SKU, with treemaps and opportunity scores" />
+        <PageHead title="Competitor intelligence" sub="Products and companies · molecule › product (dosage form) › strength › variant › SKU, with treemaps and opportunity scores" />
         {subTabs}
         <FilterBar />
         <CompetitorProducts filter={f} />

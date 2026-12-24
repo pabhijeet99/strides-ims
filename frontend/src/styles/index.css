@@ -560,3 +560,4 @@ table.data.compact td > div { white-space: normal; }
 .sc-row { display: grid; grid-template-columns: 130px 1fr 70px; align-items: center; gap: 10px; font-size: 13px; margin: 5px 0; }
 .sc-bar { height: 8px; background: var(--surface-3); border-radius: 4px; overflow: hidden; }
 .sc-bar > span { display: block; height: 100%; background: var(--strides); border-radius: 4px; }
+table.data tr.total td { border-top: 2px solid var(--border-strong); font-weight: 600; }

@@ -125,6 +125,34 @@ public class CompetitorProductService {
         Map<String, Sku> skus = new LinkedHashMap<>();
         Map<String, Acc> products = new LinkedHashMap<>();
         Map<String, Acc> variants = new LinkedHashMap<>();
+        // Every strength value of each molecule exactly as stored (N/A included), with or without sales in the period.
+        Map<String, Map<String, Object>> strengths = new LinkedHashMap<>();
+        Map<String, Set<String>> strengthForms = new HashMap<>();
+        Map<String, Set<Long>> strengthSkus = new HashMap<>();
+        for (Row r : rows) {
+            SkuAttr a0 = attrs.get(r.id(Dim.SKU));
+            if (a0 == null) continue;
+            String sk = r.id(Dim.FAMILY) + "|" + a0.strength();
+            Map<String, Object> m = strengths.computeIfAbsent(sk, k -> {
+                Map<String, Object> x = new LinkedHashMap<>();
+                x.put("familyId", r.id(Dim.FAMILY));
+                x.put("strength", a0.strength());
+                x.put("sales", 0.0); x.put("salesPrev", 0.0); x.put("units", 0.0); x.put("unitsPrev", 0.0); x.put("strides", 0.0);
+                return x;
+            });
+            m.merge("sales", r.sales(y), (o, n) -> (double) o + (double) n);
+            m.merge("salesPrev", comparable ? r.sales(py) : 0.0, (o, n) -> (double) o + (double) n);
+            m.merge("units", r.units(y), (o, n) -> (double) o + (double) n);
+            m.merge("unitsPrev", comparable ? r.units(py) : 0.0, (o, n) -> (double) o + (double) n);
+            if (r.id(Dim.CORPORATION) == client) m.merge("strides", r.sales(y), (o, n) -> (double) o + (double) n);
+            strengthForms.computeIfAbsent(sk, k -> new java.util.TreeSet<>()).add(r.label(Dim.FORM));
+            strengthSkus.computeIfAbsent(sk, k -> new HashSet<>()).add(r.id(Dim.SKU));
+        }
+        strengths.forEach((k, m) -> {
+            m.put("forms", new ArrayList<>(strengthForms.get(k)));
+            m.put("skus", strengthSkus.get(k).size());
+        });
+
         for (Row r : rows) {
             double s = r.sales(y), sp = comparable ? r.sales(py) : 0;
             if (s == 0 && sp == 0) continue;
@@ -186,6 +214,7 @@ public class CompetitorProductService {
         out.put("products", productRows);
         out.put("variants", variantRows);
         out.put("skus", new ArrayList<>(skus.values()));
+        out.put("strengths", new ArrayList<>(strengths.values()));
         return out;
     }
 

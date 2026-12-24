@@ -117,6 +117,8 @@ export default function CompetitorProducts({ filter }) {
         </div>
       )}
 
+      {molecule && <StrengthTable rows={d.strengths.filter((x) => x.familyId === molecule.id)} name={molecule.name} d={d} />}
+
       <CompanyTreemap d={d} />
 
       <Card title={`${childLabel} list`} sub={`The tiles above as a table · ${d.periodLabel}${companyName ? ` · ${companyName} only` : ''}`} bodyClass="">
@@ -368,6 +370,35 @@ function Legend({ colorBy, level, company }) {
         : <><span className="tm-sw" style={{ background: rgb(GOOD) }} /> Strides is #1 <span className="tm-sw" style={{ background: 'rgb(52,152,219)' }} /> #2–3
           <span className="tm-sw" style={{ background: 'rgb(230,150,30)' }} /> #4 or lower <span className="tm-sw" style={{ background: rgb(NONE) }} /> Strides not present</>)}
     </div>
+  )
+}
+
+/** Every strength value of a molecule exactly as stored (N/A is its own row), including ones with no sales, plus a total. */
+function StrengthTable({ rows, name, d }) {
+  const sorted = [...rows].sort((a, b) => a.strength.localeCompare(b.strength))
+  const t = sorted.reduce((a, r) => ({ sales: a.sales + r.sales, salesPrev: a.salesPrev + r.salesPrev, units: a.units + r.units, unitsPrev: a.unitsPrev + r.unitsPrev, strides: a.strides + r.strides, skus: a.skus + r.skus }),
+    { sales: 0, salesPrev: 0, units: 0, unitsPrev: 0, strides: 0, skus: 0 })
+  const row = (r, total) => (
+    <tr key={total ? 'total' : r.strength} className={total ? 'total' : ''}>
+      <td>{total ? <b>TOTAL</b> : (r.strength || '(blank)')}</td>
+      <td className="small">{total ? '' : r.forms.join(', ')}</td>
+      <td className="num">{r.skus}</td>
+      <td className="num">{r.sales ? money(r.sales) : <span className="muted">no sales</span>}</td>
+      {d.comparable && <td className="num">{r.salesPrev ? money(r.salesPrev) : <span className="muted">no sales</span>}</td>}
+      {d.comparable && <td className="num"><Delta v={g(r.sales, r.salesPrev)} /></td>}
+      <td className="num">{num(r.units)}</td>
+      <td className="num">{r.sales > 0 ? share((r.strides / r.sales) * 100) : '–'}</td>
+    </tr>
+  )
+  return (
+    <Card title={`Strengths · ${name}`} sub="Every strength value of this molecule as stored in the SKU master, across dosage forms, including strengths with no sales in the period" bodyClass="">
+      <table className="data compact">
+        <thead><tr><th>Strength</th><th>Dosage forms</th><th className="num">SKUs</th><th className="num">Sales {d.periodLabel}</th>
+          {d.comparable && <th className="num">Sales {d.previousLabel}</th>}{d.comparable && <th className="num">Growth</th>}
+          <th className="num">Volume (units)</th><th className="num">Strides share</th></tr></thead>
+        <tbody>{sorted.map((r) => row(r, false))}{row(t, true)}</tbody>
+      </table>
+    </Card>
   )
 }
 
