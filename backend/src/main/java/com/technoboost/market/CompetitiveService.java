@@ -104,6 +104,9 @@ public class CompetitiveService {
                 .collect(Collectors.groupingBy(r -> r.id(Dim.FAMILY), LinkedHashMap::new, Collectors.toList()));
         Map<Long, String> molecules = moleculeNames();
 
+        // Opportunity score: the shared method on the portfolio rows (always by value), so it matches every other page.
+        Map<Long, Double> scores = new HashMap<>();
+        for (AnalyticsService.FamilyRow r : analytics.portfolio(f)) scores.put(r.id(), r.opportunityScore());
         List<Map<String, Object>> moleculeRows = new ArrayList<>();
         List<Signal> signals = new ArrayList<>();
         Set<Long> clientFamilies = new HashSet<>();
@@ -164,6 +167,7 @@ public class CompetitiveService {
             m.put("closestId", closest == null ? null : closest.id());
             m.put("gapPp", gap(c, closest));
             m.put("status", status(c));
+            m.put("opportunityScore", scores.get(famId));
             List<Signal> fs = signals(s, famId, famName, b, cur, prev);
             m.put("opportunities", fs.stream().filter(x -> x.kind().equals("OPPORTUNITY")).count());
             m.put("risks", fs.stream().filter(x -> x.kind().equals("RISK")).count());

@@ -7,6 +7,7 @@ import FilterBar from '../components/FilterBar.jsx'
 import DataGrid from '../components/DataGrid.jsx'
 import { Badge, Card, Delta, ErrorState, Kpi, PageHead, Skeleton, SkeletonCards, Tabs } from '../components/ui.jsx'
 import CompetitorBusinessInsights from '../components/CompetitorBusinessInsights.jsx'
+import CompetitorProducts from '../components/CompetitorProducts.jsx'
 import { BasisToggle, Observations, Signals, amount } from '../components/competition.jsx'
 import { money, pct, pp, share } from '../lib/format.js'
 
@@ -27,13 +28,25 @@ export default function CompetitorsPage() {
   const changeBasis = (b) => { sessionStorage.setItem('smi_basis', b); setBasis(b) }
   const [tab, setTab] = useState('molecules')
   const [params, setParams] = useSearchParams()
-  const view = params.get('view') === 'insights' ? 'insights' : 'overview'
-  const setView = (v) => setParams(v === 'insights' ? { view: 'insights' } : {}, { replace: true })
+  const view = ['insights', 'products'].includes(params.get('view')) ? params.get('view') : 'overview'
+  const setView = (v) => setParams(v === 'overview' ? {} : { view: v }, { replace: true })
   const f = apiFilter(filters)
   const ov = useAsync(() => (view === 'overview' ? api.competition({ ...f, basis }) : Promise.resolve(null)), [JSON.stringify(f), basis, view])
   const corps = useAsync(() => (view === 'overview' ? api.corporations(f) : Promise.resolve(null)), [JSON.stringify(f), view])
   const subTabs = <div className="ci-view"><Tabs value={view} onChange={setView} tabs={[
-    { id: 'overview', label: 'Competitor overview' }, { id: 'insights', label: 'Business Insights' }]} /></div>
+    { id: 'overview', label: 'Competitor overview' }, { id: 'products', label: 'Products and companies' },
+    { id: 'insights', label: 'Business Insights' }]} /></div>
+
+  if (view === 'products') {
+    return (
+      <>
+        <PageHead title="Competitor intelligence" sub="Products and companies · molecule › strength › form › pack size › SKU, with treemaps and opportunity scores" />
+        {subTabs}
+        <FilterBar />
+        <CompetitorProducts filter={f} />
+      </>
+    )
+  }
 
   if (view === 'insights') {
     return (
@@ -139,6 +152,8 @@ export default function CompetitorsPage() {
                       { key: 'closest', label: 'Closest competitor', render: (r) => <span className="small">{r.closest || '–'}</span> },
                       { key: 'gapPp', label: 'Gap', num: true, title: 'Strides share minus the closest competitor (positive = ahead)', render: (r) => <Delta v={r.gapPp} format={pp} /> },
                       { key: 'status', label: 'Position', render: (r) => <Badge tone={STATUS[r.status]?.[0]}>{STATUS[r.status]?.[1] || r.status}</Badge> },
+                      { key: 'opportunityScore', label: 'Opp. score', num: true, title: 'Opportunity score (0-100, by value): 35% market size, 25% market growth, 25% share headroom, 15% low competition. Same score as the Product portfolio page.',
+                        sortValue: (r) => r.opportunityScore ?? -1, render: (r) => (r.opportunityScore === null || r.opportunityScore === undefined ? '–' : r.opportunityScore.toFixed(0)) },
                       { key: 'signals', label: 'Opp. / risks', num: true, sortValue: (r) => r.risks * 10 + r.opportunities,
                         render: (r) => <span className="small"><span className="up">{r.opportunities}</span> / <span className="down">{r.risks}</span></span> },
                     ]} />

@@ -26,6 +26,13 @@ public class AnalyticsController {
     private final CompetitiveService competitive;
     private final com.technoboost.market.NoPresenceService noPresence;
     private final com.technoboost.market.CompetitorInsightsService competitorInsights;
+    private final com.technoboost.market.CompetitorProductService competitorProducts;
+
+    @Operation(summary = "Competitor tab product hierarchy: molecule > strength > form > pack size > SKU, with opportunity scores")
+    @GetMapping("/competition/products")
+    public ApiResponse<Map<String, Object>> competitionProducts(@ModelAttribute MarketFilterParams f) {
+        return ApiResponse.success("OK", competitorProducts.products(f.toFilter()));
+    }
 
     @Operation(summary = "Competitor tab business insights: predefined cards with figures calculated from the data (no AI)")
     @GetMapping("/competition/business-insights")

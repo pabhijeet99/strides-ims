@@ -71,12 +71,14 @@ public class CompetitorInsightsService {
     public Map<String, Object> insights(MarketFilter f) {
         int y = analytics.year(f);
         int py = y - 1;
-        boolean comparable = analytics.years().contains(py);
         long client = analytics.clientId();
         String cur = analytics.periodName(y);
         String prev = analytics.periodName(py);
 
         Kpis k = analytics.kpis(f);
+        boolean empty = k.marketSales() <= 0;
+        // Growth-based rules need sales in the previous period within the same filters, not just the period in the file.
+        boolean comparable = analytics.years().contains(py) && k.marketSalesPrev() > 0;
         List<FamilyRow> portfolio = analytics.portfolio(f);
         List<FamilyRow> present = portfolio.stream().filter(r -> r.clientSales() > 0).toList();
         Map<Long, Mol> mols = molecules(f, y, py);
@@ -91,7 +93,7 @@ public class CompetitorInsightsService {
         }
 
         List<Card> cards = new ArrayList<>();
-        String needPrev = "The loaded data has no " + prev + " to compare with, so this is shown as an area to monitor.";
+        String needPrev = "There are no " + prev + " sales in the selected filters to compare with, so this is shown as an area to monitor.";
 
         // ------------------------------------------------------------ Business observations
         cards.add(card("rank", "OBSERVATION", "Market rank and competitive positioning",
@@ -406,7 +408,21 @@ public class CompetitorInsightsService {
                 "Check supply, pricing and contract coverage in these molecules.",
                 items(under, MAX_ITEMS, r -> "market " + signedPct(r.marketGrowthPct()) + " · Strides " + signedPct(r.clientGrowthPct()))));
 
+        // A card without the data it needs is a monitoring area: no figure, no list, no conclusion.
+        String why = empty ? "No sales for the selected filters and period." : null;
+        cards = cards.stream().map(c -> {
+            if (empty) return new Card(c.id(), c.category(), c.title(), c.description(), c.rule(), "MONITORING", null, why,
+                    c.implication(), c.action(), List.of());
+            if (!"MONITORING".equals(c.status())) return c;
+            String note = needPrev.equals(c.metricNote()) ? needPrev
+                    : k.clientSales() <= 0 ? "Strides has no sales in the selected filters, so this cannot be calculated."
+                    : c.metricNote();
+            return new Card(c.id(), c.category(), c.title(), c.description(), c.rule(), "MONITORING", null, note,
+                    c.implication(), c.action(), List.of());
+        }).collect(Collectors.toCollection(ArrayList::new));
+
         Map<String, Object> out = new LinkedHashMap<>();
+        out.put("empty", empty);
         out.put("periodLabel", cur);
         out.put("previousLabel", prev);
         out.put("comparable", comparable);

@@ -289,35 +289,20 @@ public class AnalyticsService {
         return scoreOpportunities(rows);
     }
 
-    /**
-     * Opportunity score (0–100, heuristic, proposed enhancement):
-     * 35% market-size percentile + 25% growth percentile + 25% share gap + 15% low competitor intensity.
-     */
+    /** Opportunity score: see {@link OpportunityScore} (the single method shared with the Competitor tab). */
     private List<FamilyRow> scoreOpportunities(List<FamilyRow> rows) {
-        List<Double> sizes = rows.stream().map(FamilyRow::marketSales).sorted().toList();
-        List<Double> growths = rows.stream().map(r -> r.marketGrowthPct() == null ? 0 : r.marketGrowthPct()).sorted().toList();
-        List<Double> comps = rows.stream().map(r -> (double) r.competitors()).sorted().toList();
+        List<OpportunityScore.Result> scores = OpportunityScore.score(rows.stream()
+                .map(r -> new OpportunityScore.Input(r.marketSales(), r.marketGrowthPct(), r.sharePct(), r.competitors())).toList());
         List<FamilyRow> out = new ArrayList<>();
-        for (FamilyRow r : rows) {
-            double size = percentile(sizes, r.marketSales());
-            double growth = percentile(growths, r.marketGrowthPct() == null ? 0 : r.marketGrowthPct());
-            double gap = 1 - (r.sharePct() == null ? 0 : r.sharePct() / 100.0);
-            double lowComp = 1 - percentile(comps, r.competitors());
-            double score = Math.round((35 * size + 25 * growth + 25 * gap + 15 * lowComp) * 10) / 10.0;
+        for (int i = 0; i < rows.size(); i++) {
+            FamilyRow r = rows.get(i);
             out.add(new FamilyRow(r.id(), r.name(), r.molecule(), r.marketSales(), r.marketSalesPrev(), r.marketGrowthPct(),
                     r.clientSales(), r.clientSalesPrev(), r.clientGrowthPct(), r.sharePct(), r.sharePrevPct(), r.shareChangePp(),
                     r.clientRank(), r.leader(), r.leaderSharePct(), r.competitors(), r.units(), r.pricePerUnit(),
-                    r.priceChangePct(), r.marketCagrPct(), score, r.position(), r.sparkline()));
+                    r.priceChangePct(), r.marketCagrPct(), scores.get(i).score(), r.position(), r.sparkline()));
         }
         out.sort(Comparator.comparingDouble(FamilyRow::marketSales).reversed());
         return out;
-    }
-
-    private static double percentile(List<Double> sorted, double v) {
-        if (sorted.size() <= 1) return 0.5;
-        int below = 0;
-        for (double s : sorted) if (s < v) below++;
-        return below / (double) (sorted.size() - 1);
     }
 
     public Map<String, Object> family(long familyId, MarketFilter f) {
@@ -325,7 +310,10 @@ public class AnalyticsService {
         if (cube.effectiveFamilies(List.of(familyId)).isEmpty()) {
             throw new ResourceNotFoundException("Product family", "id", familyId);
         }
-        FamilyRow row = portfolio(ff).stream().filter(r -> r.id() == familyId).findFirst()
+        // Score against all molecules in the same scope (scoring a one-molecule list put every percentile at 0.5
+        // and gave a different opportunity score from the portfolio list); fall back to the narrowed list.
+        FamilyRow row = portfolio(f).stream().filter(r -> r.id() == familyId).findFirst()
+                .or(() -> portfolio(ff).stream().filter(r -> r.id() == familyId).findFirst())
                 .orElseThrow(() -> new ResourceNotFoundException("Product family", "id", familyId));
         int y = year(f);
         Map<String, Object> out = new LinkedHashMap<>();
