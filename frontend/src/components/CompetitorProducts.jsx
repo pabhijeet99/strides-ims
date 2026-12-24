@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/market.js'
 import { useAsync } from '../hooks/useAsync.js'
@@ -23,7 +23,7 @@ export default function CompetitorProducts({ filter }) {
   const path = useMemo(() => (params.get('p') ? params.get('p').split(SEP) : []), [params])
   const company = params.get('co') || ''
   const sizeBy = params.get('size') === 'units' ? 'units' : 'sales'
-  const colorBy = ['growth', 'share', 'score', 'position'].includes(params.get('color')) ? params.get('color') : 'growth'
+  const colorBy = ['growth', 'share', 'score', 'position'].includes(params.get('color')) ? params.get('color') : 'size'
   const setParam = (patch, push = false) => {
     const next = new URLSearchParams(params)
     Object.entries(patch).forEach(([k, v]) => (v === '' || v === null || v === undefined ? next.delete(k) : next.set(k, v)))
@@ -63,8 +63,8 @@ export default function CompetitorProducts({ filter }) {
                  options={[{ value: 'sales', label: 'Sales value' }, { value: 'units', label: 'Sales volume' }]} />
           </label>
           <label className="tm-field">Colour
-            <Seg value={colorBy} onChange={(v) => setParam({ color: v === 'growth' ? '' : v })}
-                 options={[{ value: 'growth', label: 'Growth %' }, { value: 'share', label: 'Market share' },
+            <Seg value={colorBy} onChange={(v) => setParam({ color: v === 'size' ? '' : v })}
+                 options={[{ value: 'size', label: 'Size' }, { value: 'growth', label: 'Growth %' }, { value: 'share', label: 'Market share' },
                    { value: 'score', label: 'Opportunity score' }, { value: 'position', label: 'Strides position' }]} />
           </label>
           <label className="tm-field">Company
@@ -82,7 +82,7 @@ export default function CompetitorProducts({ filter }) {
               {i === crumbs.length - 1 ? <b>{c.label}</b> : <a href="#" onClick={(e) => { e.preventDefault(); goTo(c.path) }}>{c.label}</a>}
             </span>
           ))}
-          <span className="muted small"> · showing {nodes.length} {childLabel.toLowerCase()}{nodes.length === 1 ? '' : 's'}{level < 4 ? ' · click a tile to drill down' : ''}</span>
+          <span className="muted small"> · showing {nodes.length} {childLabel.toLowerCase()}{nodes.length === 1 ? '' : 's'}{' · hover a box for details'}{level < 4 ? ` · click a box to see its ${LEVELS[level + 1].toLowerCase()}s` : ''}</span>
         </nav>
         {nodes.length === 0 || total <= 0 ? (
           <Empty title="No sales for this selection">
@@ -119,7 +119,10 @@ export default function CompetitorProducts({ filter }) {
 
       {molecule && <StrengthTable rows={d.strengths.filter((x) => x.familyId === molecule.id)} name={molecule.name} d={d} />}
 
-      <CompanyTreemap d={d} />
+      <CompanyTreemap d={d} onOpenProduct={(productKey, corpId) => {
+        setParam({ p: productKey.split('|').join(SEP), co: String(corpId) }, true)
+        document.querySelector('.tm-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }} />
 
       <Card title={`${childLabel} list`} sub={`The tiles above as a table · ${d.periodLabel}${companyName ? ` · ${companyName} only` : ''}`} bodyClass="">
         <DataGrid key={`${path.join(SEP)}|${company}|${sizeBy}`} fill rows={nodes} initialSort={{ key: 'size', desc: true }}
@@ -287,7 +290,22 @@ const NONE = [225, 228, 232]
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))))
 const rgb = (c) => `rgb(${c.join(',')})`
 
-function tileColor(n, colorBy) {
+// Soft single-colour ramps (dark for the largest tile, pale for the smallest).
+const GREEN_DARK = [4, 120, 87]
+const GREEN_PALE = [209, 245, 230]
+const SLATE_DARK = [44, 82, 120]
+const SLATE_PALE = [219, 229, 240]
+/** Position of each tile in the size order: 0 = largest, 1 = smallest (square-root eased so mid-sized tiles stay distinct). */
+function sizeRanks(items) {
+  const order = [...items].sort((a, b) => b.size - a.size)
+  const n = order.length
+  const r = new Map()
+  order.forEach((x, i) => r.set(x.id, n <= 1 ? 0 : Math.sqrt(i / (n - 1))))
+  return r
+}
+
+function tileColor(n, colorBy, rank) {
+  if (colorBy === 'size') return mix(GREEN_DARK, GREEN_PALE, rank ?? 0)
   if (colorBy === 'growth') {
     if (n.growthPct === null || n.growthPct === undefined) return NONE
     return n.growthPct >= 0 ? mix(MID, GOOD, n.growthPct / 30) : mix(MID, BAD, -n.growthPct / 30)
@@ -298,37 +316,64 @@ function tileColor(n, colorBy) {
   if (!n.rank) return NONE
   return n.rank === 1 ? GOOD : n.rank <= 3 ? [52, 152, 219] : [230, 150, 30]
 }
-const textOn = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 150 ? '#1d2733' : '#fff')
+const textOn = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 150 ? '#14332a' : '#fff')
+
+/** Measures the rendered width so the treemap is laid out in real pixels (text is never stretched). */
+function useWidth(ref) {
+  const [w, setW] = useState(0)
+  useEffect(() => {
+    if (!ref.current) return undefined
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)))
+    ro.observe(ref.current)
+    return () => ro.disconnect()
+  }, [ref])
+  return w
+}
+const treemapHeight = (w, max) => Math.round(Math.max(260, Math.min(max, w * 0.55)))
+
+/** Centred label: bold name with the value below in smaller, lighter text; sized to the tile, hidden on tiny tiles. */
+function TileLabel({ t, name, value, color }) {
+  const w = t.w - 8
+  const h = t.h - 6
+  if (w < 34 || h < 18) return null
+  let fs = Math.max(8.5, Math.min(15, h / 3.4, w / 6))
+  const maxChars = Math.floor(w / (fs * 0.7))
+  if (maxChars < 3) return null
+  const showValue = value && h >= fs * 2.7
+  const cx = t.x + t.w / 2
+  const cy = t.y + t.h / 2
+  return (
+    <text x={cx} y={showValue ? cy - fs * 0.2 : cy + fs * 0.35} textAnchor="middle" fill={color} className="tm-label" style={{ fontSize: fs }}>
+      <tspan>{clip(name, maxChars)}</tspan>
+      {showValue && <tspan x={cx} dy={fs * 1.25} className="tm-sub" style={{ fontSize: fs * 0.8 }}>{clip(value, Math.floor(w / (fs * 0.5)))}</tspan>}
+    </text>
+  )
+}
 
 function Treemap({ nodes, colorBy, level, onClick, fmtSize, comparable, company }) {
-  const W = 1000
-  const H = 440
-  const tiles = useMemo(() => squarify(nodes.map((n) => ({ ...n, value: n.size })), 0, 0, W, H), [nodes])
+  const box = useRef(null)
+  const W = useWidth(box) || 1000
+  const H = treemapHeight(W, 460)
+  const tiles = useMemo(() => squarify(nodes.map((n) => ({ ...n, value: n.size })), 0, 0, W, H), [nodes, W, H])
+  const ranks = useMemo(() => sizeRanks(nodes), [nodes])
   const total = nodes.reduce((a, n) => a + n.size, 0)
   const [tip, setTip] = useState(null)
-  const box = useRef(null)
   const move = (e, n) => {
     const r = box.current.getBoundingClientRect()
     setTip({ n, x: e.clientX - r.left, y: e.clientY - r.top, w: r.width })
   }
   return (
     <div className="tm-box" ref={box} onMouseLeave={() => setTip(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="tm-svg" role="img" aria-label="Treemap">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="tm-svg" style={{ height: H }} role="img" aria-label="Treemap">
         {tiles.map((t) => {
-          const c = tileColor(t, colorBy)
-          const big = t.w > 70 && t.h > 34
+          const c = tileColor(t, colorBy, ranks.get(t.id))
           return (
             <g key={t.id} className={onClick ? 'tm-tile click' : 'tm-tile'} onClick={onClick ? () => onClick(t) : undefined}
-               onMouseMove={(e) => move(e, t)} tabIndex={onClick ? 0 : undefined}
+               onMouseMove={(e) => move(e, t)} tabIndex={onClick ? 0 : undefined} role={onClick ? 'button' : undefined}
                onKeyDown={onClick ? (e) => { if (e.key === 'Enter') onClick(t) } : undefined}>
-              <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, t.w - 2)} height={Math.max(0, t.h - 2)} rx="3" fill={rgb(c)}
+              <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, t.w - 2)} height={Math.max(0, t.h - 2)} rx="2" fill={rgb(c)}
                     stroke={t.client ? '#00955e' : 'none'} strokeWidth={t.client ? 3 : 0} />
-              {big && (
-                <text x={t.x + 7} y={t.y + 18} fill={textOn(c)} className="tm-label">
-                  <tspan>{clip(t.name, t.w / 7.2)}</tspan>
-                  {t.h > 52 && <tspan x={t.x + 7} dy="16" className="tm-sub">{fmtSize(t.size)} · {((t.size / total) * 100).toFixed(1)}%</tspan>}
-                </text>
-              )}
+              <TileLabel t={t} name={t.name} value={fmtSize(t.size)} color={textOn(c)} />
             </g>
           )
         })}
@@ -349,7 +394,7 @@ function Treemap({ nodes, colorBy, level, onClick, fmtSize, comparable, company 
             {level !== 2 && <tr><td>{level === 4 ? 'Variant score' : 'Opportunity score'}</td><td>{tip.n.score === null ? '–' : tip.n.score.toFixed(1)}</td></tr>}
           </tbody></table>
           {company && !tip.n.leaf && <div className="small muted">Values are {company}'s; share is {company}'s share of the market.</div>}
-          {onClick && <div className="small muted">Click to open</div>}
+          <div className="small tm-tip-hint">{onClick ? `Click to see its ${LEVELS[level + 1].toLowerCase()}s` : 'Lowest level: details are in the table below'}</div>
         </div>
       )}
     </div>
@@ -362,6 +407,7 @@ function Legend({ colorBy, level, company }) {
   const grad = (a, b, c) => ({ background: `linear-gradient(90deg, ${rgb(a)}, ${rgb(b)}${c ? `, ${rgb(c)}` : ''})` })
   return (
     <div className="tm-legend small">
+      {colorBy === 'size' && <><span>largest</span><span className="tm-ramp" style={grad(GREEN_DARK, GREEN_PALE)} /><span>smallest tile at this level</span></>}
       {colorBy === 'growth' && <><span>−30% or less</span><span className="tm-ramp" style={grad(BAD, MID, GOOD)} /><span>+30% or more</span>
         <span className="tm-sw" style={{ background: rgb(NONE) }} /> no earlier period to compare</>}
       {colorBy === 'share' && <><span>0%</span><span className="tm-ramp" style={grad(SEQ_LO, SEQ_HI)} /><span>50%+ {level === 4 ? 'share of the variant' : company ? `${company} share` : 'Strides share'}</span>
@@ -437,85 +483,128 @@ function ScoreCard({ title, score, b, note, facts, action }) {
 
 /* ------------------------------------------------------------------ company treemap */
 
-const CORP_HUES = [[52, 101, 164], [214, 120, 40], [137, 87, 181], [44, 160, 190], [196, 78, 110], [120, 130, 40], [99, 110, 125], [176, 120, 70]]
 
-/** Company treemap: every company sized by value, volume or share; Strides in brand green. Click opens Strides vs that company. */
-function CompanyTreemap({ d }) {
+/**
+ * Company treemap: every company sized by value, volume or share; Strides in brand green, competitors shaded dark to pale.
+ * Click a company to see its molecules, a molecule to see that company's products, and a product to open it in the
+ * product treemap filtered to that company.
+ */
+function CompanyTreemap({ d, onOpenProduct }) {
   const nav = useNavigate()
   const [sizeBy, setSizeBy] = useState('sales')
-  const corps = useMemo(() => {
+  const [cPath, setCPath] = useState([])
+  const names = useMemo(() => new Map((d?.molecules || []).map((x) => [String(x.id), x.name])), [d])
+  const productNames = useMemo(() => new Map((d?.products || []).map((x) => [x.key, x.name])), [d])
+  const corpInfo = useMemo(() => {
+    const m = new Map()
+    for (const s of d?.skus || []) if (!m.has(s.corpId)) m.set(s.corpId, { id: s.corpId, name: s.corp, client: s.client })
+    return m
+  }, [d])
+  const corp = cPath[0] !== undefined ? corpInfo.get(cPath[0]) : null
+  const level = cPath.length
+
+  const items = useMemo(() => {
     if (!d) return []
     const m = new Map()
+    const keyOf = (s) => (level === 0 ? s.corpId : level === 1 ? s.variantKey.split('|')[0] : s.productKey)
     for (const s of d.skus) {
-      const c = m.get(s.corpId) || { id: s.corpId, name: s.corp, client: s.client, sales: 0, salesPrev: 0, units: 0, unitsPrev: 0, mol: new Map() }
+      if (level >= 1 && s.corpId !== cPath[0]) continue
+      if (level === 2 && s.variantKey.split('|')[0] !== cPath[1]) continue
+      const k = keyOf(s)
+      const name = level === 0 ? s.corp : level === 1 ? (names.get(k) || k) : (productNames.get(k) || k)
+      const c = m.get(k) || { id: k, name, client: level === 0 ? s.client : corp?.client, sales: 0, salesPrev: 0, units: 0, unitsPrev: 0, mol: new Map() }
       c.sales += s.sales; c.salesPrev += s.salesPrev; c.units += s.units; c.unitsPrev += s.unitsPrev
       const fam = s.variantKey.split('|')[0]
       c.mol.set(fam, (c.mol.get(fam) || 0) + s.sales)
-      m.set(s.corpId, c)
+      m.set(k, c)
     }
     const total = [...m.values()].reduce((a, c) => a + c.sales, 0)
     const totalUnits = [...m.values()].reduce((a, c) => a + c.units, 0)
-    const names = new Map(d.molecules.map((x) => [String(x.id), x.name]))
     return [...m.values()].filter((c) => c.sales > 0 || c.units > 0).map((c) => ({
       ...c, sharePct: total > 0 ? (c.sales / total) * 100 : null, volumeSharePct: totalUnits > 0 ? (c.units / totalUnits) * 100 : null,
       growthPct: g(c.sales, c.salesPrev), volumeGrowthPct: g(c.units, c.unitsPrev), molecules: [...c.mol.values()].filter((v) => v > 0).length,
       top: [...c.mol.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => names.get(k) || k),
       size: sizeBy === 'units' ? c.units : c.sales,
     }))
-  }, [d, sizeBy])
+  }, [d, sizeBy, level, cPath, names, productNames, corp])
+
   const [tip, setTip] = useState(null)
   const box = useRef(null)
-  const W = 1000
-  const H = 400
-  const tiles = squarify(corps.map((c) => ({ ...c, value: c.size })), 0, 0, W, H)
-  const colorOf = (c) => (c.client ? [0, 149, 94] : CORP_HUES[c.id % CORP_HUES.length])
-  const open = (c) => nav(c.client ? `/competitors/${c.id}/profile` : `/competitors/${c.id}`)
+  const W = useWidth(box) || 1000
+  const H = treemapHeight(W, 420)
+  const drawn = items.filter((c) => c.size > 0)
+  const tiles = squarify(drawn.map((c) => ({ ...c, value: c.size })), 0, 0, W, H)
+  const ranks = sizeRanks(level === 0 ? drawn.filter((c) => !c.client) : drawn)
+  const colorOf = (c) => (level === 0 && c.client ? [0, 149, 94] : mix(level > 0 && corp?.client ? GREEN_DARK : SLATE_DARK,
+    level > 0 && corp?.client ? GREEN_PALE : SLATE_PALE, ranks.get(c.id) ?? 0))
+  const valueOf = (c) => (sizeBy === 'units' ? `${compact(c.units)} units` : sizeBy === 'share' ? share(c.sharePct) : money(c.sales))
+  const click = (t) => {
+    setTip(null)
+    if (level === 0) setCPath([t.id])
+    else if (level === 1) setCPath([cPath[0], t.id])
+    else onOpenProduct(t.id, cPath[0])
+  }
+  const shareWord = level === 0 ? 'Market share' : `Share of ${corp?.name || 'company'}`
+  const what = drawn.length === 1 ? ['company', 'molecule', 'product'][level] : ['companies', 'molecules', 'products'][level]
+  const hint = ['Click a company to see its molecules', 'Click a molecule to see this company\'s products',
+    'Click a product to open it in the product treemap, filtered to this company'][level]
+  const crumbs = [{ label: 'All companies', path: [] }]
+  if (corp) crumbs.push({ label: corp.name, path: cPath.slice(0, 1) })
+  if (level > 1) crumbs.push({ label: names.get(cPath[1]) || cPath[1], path: cPath.slice(0, 2) })
   return (
     <Card title="Company treemap" bodyClass="card-body"
-          sub={`${d.periodLabel} · every company in the selected filters · tile size: ${sizeBy === 'units' ? 'sales volume' : sizeBy === 'share' ? 'value market share' : 'sales value'} · Strides in green · click a competitor for Strides vs that company`}>
+          sub={`${d.periodLabel} · every company in the selected filters · Companies › Molecules › Products · tile size: ${sizeBy === 'units' ? 'sales volume' : sizeBy === 'share' ? 'value share' : 'sales value'} · Strides in brand green, competitors shaded dark (largest) to pale (smallest)`}>
       <div className="tm-controls">
         <label className="tm-field">Size
           <Seg value={sizeBy} onChange={setSizeBy} options={[{ value: 'sales', label: 'Sales value' }, { value: 'units', label: 'Sales volume' }, { value: 'share', label: 'Market share' }]} />
         </label>
-        <span className="small muted">Market share is value share, so its tiles match sales value. Use the product treemap's Company filter to explore one company's portfolio.</span>
+        {corp && <button className="btn sm" onClick={() => nav(corp.client ? `/competitors/${corp.id}/profile` : `/competitors/${corp.id}`)}>
+          {corp.client ? 'Open the Strides profile' : `Strides vs ${corp.name}`}</button>}
       </div>
-      {tiles.length === 0 ? <Empty title="No company sales for the selected filters" /> : (
+      <nav className="tm-crumbs" aria-label="Company treemap level">
+        {level > 0 && <button className="btn sm" onClick={() => { setTip(null); setCPath(cPath.slice(0, -1)) }}>← Back</button>}
+        {crumbs.map((c, i) => (
+          <span key={i}>{i > 0 && <span className="muted"> › </span>}
+            {i === crumbs.length - 1 ? <b>{c.label}</b> : <a href="#" onClick={(e) => { e.preventDefault(); setTip(null); setCPath(c.path) }}>{c.label}</a>}
+          </span>
+        ))}
+        <span className="muted small"> · showing {drawn.length} {what} · hover a box for details · {hint.charAt(0).toLowerCase() + hint.slice(1)}</span>
+      </nav>
+      {tiles.length === 0 ? <Empty title="No sales for this selection" /> : (
         <div className="tm-box" ref={box} onMouseLeave={() => setTip(null)}>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="tm-svg" role="img" aria-label="Company treemap">
+          <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="tm-svg" style={{ height: H }} role="img" aria-label="Company treemap">
             {tiles.map((t) => {
               const c = colorOf(t)
               return (
-                <g key={t.id} className="tm-tile click" onClick={() => open(t)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') open(t) }}
-                   onMouseMove={(e) => { const r = box.current.getBoundingClientRect(); setTip({ c: t, x: e.clientX - r.left, y: e.clientY - r.top, w: r.width }) }}>
-                  <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, t.w - 2)} height={Math.max(0, t.h - 2)} rx="3" fill={rgb(c)} opacity={t.client ? 1 : 0.85} />
-                  {t.w > 60 && t.h > 30 && (
-                    <text x={t.x + 7} y={t.y + 18} fill="#fff" className="tm-label">
-                      <tspan>{clip(t.name, t.w / 7.2)}</tspan>
-                      {t.h > 50 && <tspan x={t.x + 7} dy="16" className="tm-sub">{share(sizeBy === 'units' ? t.volumeSharePct : t.sharePct)}</tspan>}
-                    </text>
-                  )}
+                <g key={t.id} className="tm-tile click" onClick={() => click(t)} tabIndex={0} role="button" aria-label={`${t.name}, ${valueOf(t)}`}
+                   onKeyDown={(e) => { if (e.key === 'Enter') click(t) }}
+                   onMouseMove={(e) => { const r = box.current.getBoundingClientRect(); setTip({ c: t, x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }) }}>
+                  <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, t.w - 2)} height={Math.max(0, t.h - 2)} rx="2" fill={rgb(c)} />
+                  <TileLabel t={t} name={t.name} value={valueOf(t)} color={textOn(c)} />
                 </g>
               )
             })}
           </svg>
           {tip && (
-            <div className="tm-tip" style={{ left: Math.min(tip.x + 14, tip.w - 290), top: tip.y + 14 }}>
-              <b>{tip.c.name}</b>{tip.c.client && <> <span className="badge strides">Strides</span></>}
+            <div className="tm-tip" style={{ left: Math.max(0, Math.min(tip.x + 14, tip.w - 290)), top: tip.y + 14 }}>
+              <b>{tip.c.name}</b>{level === 0 && tip.c.client && <> <span className="badge strides">Strides</span></>}
+              {level > 0 && <div className="small muted">{corp?.name}</div>}
               <table><tbody>
-                <tr><td>Value share</td><td>{share(tip.c.sharePct)}</td></tr>
-                <tr><td>Volume share</td><td>{share(tip.c.volumeSharePct)}</td></tr>
+                <tr><td>{shareWord} (value)</td><td>{share(tip.c.sharePct)}</td></tr>
+                <tr><td>{shareWord} (volume)</td><td>{share(tip.c.volumeSharePct)}</td></tr>
                 <tr><td>Sales value</td><td>{money(tip.c.sales)}</td></tr>
                 <tr><td>Volume</td><td>{num(tip.c.units)} units</td></tr>
                 <tr><td>Value growth</td><td>{d.comparable ? pct(tip.c.growthPct) : 'no earlier period'}</td></tr>
                 <tr><td>Volume growth</td><td>{d.comparable ? pct(tip.c.volumeGrowthPct) : 'no earlier period'}</td></tr>
-                <tr><td>Molecules</td><td>{tip.c.molecules}</td></tr>
+                {level === 0 && <tr><td>Molecules</td><td>{tip.c.molecules}</td></tr>}
               </tbody></table>
-              <div className="small muted">Largest: {tip.c.top.join(', ')}</div>
-              <div className="small muted">{tip.c.client ? 'Click for the Strides profile' : 'Click for Strides vs this company'}</div>
+              {level === 0 && <div className="small muted">Largest: {tip.c.top.join(', ')}</div>}
+              <div className="small tm-tip-hint">{level === 0 ? 'Click to see its molecules' : level === 1 ? 'Click to see its products' : 'Click to open in the product treemap'}</div>
             </div>
           )}
         </div>
       )}
+      {items.length > drawn.length && <div className="small muted" style={{ marginTop: 6 }}>{items.length - drawn.length} with no reported {sizeBy === 'units' ? 'volume' : 'value'} not drawn.</div>}
     </Card>
   )
 }

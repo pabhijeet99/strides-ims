@@ -541,12 +541,14 @@ table.data.compact td > div { white-space: normal; }
 .tm-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; font-size: 13px; }
 .tm-crumbs .btn { margin-right: 6px; }
 .tm-box { position: relative; }
-.tm-svg { width: 100%; height: 440px; display: block; }
+.tm-svg { width: 100%; display: block; }
 .tm-tile.click { cursor: pointer; }
-.tm-tile:hover rect, .tm-tile:focus rect { filter: brightness(0.92); }
+.tm-tile rect { transition: filter .12s; }
+.tm-tile:hover rect, .tm-tile:focus-visible rect { filter: brightness(0.9) saturate(1.1); stroke: var(--text-primary); stroke-width: 2px; }
+.tm-tip-hint { margin-top: 4px; color: var(--accent, #00955e); font-weight: 600; }
 .tm-tile:focus { outline: none; }
-.tm-label { font-size: 12.5px; font-weight: 600; pointer-events: none; }
-.tm-sub { font-size: 11px; font-weight: 400; }
+.tm-label { font-weight: 700; pointer-events: none; letter-spacing: 0.01em; }
+.tm-sub { font-weight: 400; opacity: 0.78; }
 .tm-tip { position: absolute; z-index: 5; width: 280px; padding: 9px 11px; background: var(--surface-1); border: 1px solid var(--border-strong);
   border-radius: 8px; box-shadow: 0 6px 22px rgba(0, 0, 0, .16); font-size: 12.5px; pointer-events: none; }
 .tm-tip table { width: 100%; margin: 6px 0 4px; border-collapse: collapse; }
