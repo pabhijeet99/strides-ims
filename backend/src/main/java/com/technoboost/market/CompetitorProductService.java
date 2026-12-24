@@ -41,13 +41,14 @@ public class CompetitorProductService {
     private final MarketCube cube;
     private final AnalyticsService analytics;
     private final NamedParameterJdbcTemplate jdbc;
+    private final ProductVariantRegistry registry;
 
     public record Sku(long skuId, String variantKey, String productKey, String ndc, String ndcLabel, String packDesc, long corpId,
                       String corp, boolean client, double sales, double salesPrev, double units, double unitsPrev) {
     }
 
     /** One product (salt + form) or one variant (product + strength + size); level = PRODUCT or VARIANT. */
-    public record Group(String key, String level, long familyId, String molecule, Long saltId, String salt, long formId, String form,
+    public record Group(Long id, String key, String level, long familyId, String molecule, Long saltId, String salt, long formId, String form,
                         String strength, String size, String name,
                         double market, double marketPrev, Double growthPct, double units, double unitsPrev, Double volumeGrowthPct,
                         double strides, double stridesPrev, double stridesUnits, Double sharePct, Double sharePrevPct,
@@ -60,7 +61,8 @@ public class CompetitorProductService {
                            double score, OpportunityScore.Result breakdown) {
     }
 
-    private record SkuAttr(String ndc, String ndcLabel, String packDesc, String strength, String size, long saltId, String salt) {
+    private record SkuAttr(String ndc, String ndcLabel, String packDesc, String strength, String size, long saltId, String salt,
+                           int packSize, BigDecimal packQuantity) {
     }
 
     private static final class Acc {
@@ -72,6 +74,7 @@ public class CompetitorProductService {
         final String form;
         final String strength;
         final String size;
+        Long id;
         final double[] t = new double[4];
         final Map<Long, double[]> corp = new HashMap<>();
         final Map<Long, String> names = new HashMap<>();
@@ -125,6 +128,7 @@ public class CompetitorProductService {
         Map<String, Sku> skus = new LinkedHashMap<>();
         Map<String, Acc> products = new LinkedHashMap<>();
         Map<String, Acc> variants = new LinkedHashMap<>();
+        Map<String, SkuAttr> variantAttr = new HashMap<>();
         // Every strength value of each molecule exactly as stored (N/A included), with or without sales in the period.
         Map<String, Map<String, Object>> strengths = new LinkedHashMap<>();
         Map<String, Set<String>> strengthForms = new HashMap<>();
@@ -163,6 +167,7 @@ public class CompetitorProductService {
             String pkey = fam + "|" + (PRODUCT_BY_SALT ? "s" + a.saltId() : "m") + "-f" + formId;
             String vkey = pkey + "|" + a.strength() + "|" + a.size();
             products.computeIfAbsent(pkey, k -> new Acc(k, fam, saltId, PRODUCT_BY_SALT ? a.salt() : null, formId, r.label(Dim.FORM), null, null));
+            variantAttr.putIfAbsent(vkey, a);
             variants.computeIfAbsent(vkey, k -> new Acc(k, fam, saltId, PRODUCT_BY_SALT ? a.salt() : null, formId, r.label(Dim.FORM), a.strength(), a.size()));
             String k = r.id(Dim.SKU) + "|" + r.id(Dim.CORPORATION) + "|" + vkey;
             Sku prev = skus.get(k);
@@ -172,6 +177,18 @@ public class CompetitorProductService {
                     r.id(Dim.CORPORATION) == client, s, sp, u, up)
                     : new Sku(prev.skuId(), vkey, pkey, prev.ndc(), prev.ndcLabel(), prev.packDesc(), prev.corpId(), prev.corp(), prev.client(),
                     prev.sales() + s, prev.salesPrev() + sp, prev.units() + u, prev.unitsPrev() + up));
+        }
+        // Stored ids (US rule: products by Combined Molecule + form). Products/variants not yet registered show no id.
+        if (!PRODUCT_BY_SALT) {
+            Map<String, Long> pids = registry.productIds();
+            Map<String, Long> vids = registry.variantIds();
+            for (Acc a : products.values()) a.id = pids.get(a.fam + "|" + a.formId);
+            for (Map.Entry<String, Acc> e : variants.entrySet()) {
+                Acc a = e.getValue();
+                Long pid = pids.get(a.fam + "|" + a.formId);
+                SkuAttr sa = variantAttr.get(e.getKey());
+                if (pid != null && sa != null) a.id = vids.get(ProductVariantRegistry.variantKey(pid, sa.strength(), sa.packSize(), sa.packQuantity()));
+            }
         }
         for (Sku s : skus.values()) {
             products.get(s.productKey()).add(s);
@@ -238,7 +255,7 @@ public class CompetitorProductService {
             Integer rank = null;
             for (int i = 0; i < ranked.size(); i++) if (ranked.get(i).getKey() == client) rank = i + 1;
             OpportunityScore.Result sc = scoreOf.get(a);
-            out.add(new Group(a.key, level, a.fam, famNames.get(a.fam), a.saltId, a.salt, a.formId, a.form, a.strength, a.size, name.apply(a),
+            out.add(new Group(a.id, a.key, level, a.fam, famNames.get(a.fam), a.saltId, a.salt, a.formId, a.form, a.strength, a.size, name.apply(a),
                     a.t[0], a.t[1], comparable ? AnalyticsService.pct(a.t[0], a.t[1]) : null, a.t[2], a.t[3],
                     comparable ? AnalyticsService.pct(a.t[2], a.t[3]) : null, c[0], c[1], c[2],
                     AnalyticsService.share(c[0], a.t[0]), comparable ? AnalyticsService.share(c[1], a.t[1]) : null, rank,
@@ -261,7 +278,8 @@ public class CompetitorProductService {
                 new MapSqlParameterSource("ids", ids), rs -> {
                     BigDecimal q = rs.getBigDecimal("pack_quantity");
                     out.put(rs.getLong("id"), new SkuAttr(rs.getString("ndc_code"), rs.getString("ndc_label"), rs.getString("pack_desc"),
-                            rs.getString("strength"), packCode(rs.getInt("pack_size"), q), rs.getLong("salt_id"), rs.getString("salt")));
+                            rs.getString("strength"), packCode(rs.getInt("pack_size"), q), rs.getLong("salt_id"), rs.getString("salt"),
+                            rs.getInt("pack_size"), q));
                 });
         return out;
     }

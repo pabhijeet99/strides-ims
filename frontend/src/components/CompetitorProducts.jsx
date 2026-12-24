@@ -194,11 +194,12 @@ function childNodes(model, path, company, sizeBy) {
     let score = null
     let breakdown = null
     if (level === 0) { const m = model.molecules.get(Number(n.id)); name = model.molName.get(Number(n.id)) || n.id; score = m?.score ?? null; breakdown = m?.breakdown }
-    if (level === 1) { const p = model.products.get([...path, n.id].join('|')); score = p?.score ?? null; breakdown = p?.breakdown; name = p?.name || n.id }
+    let uid = null
+    if (level === 1) { const p = model.products.get([...path, n.id].join('|')); score = p?.score ?? null; breakdown = p?.breakdown; name = p?.name || n.id; uid = p?.id ?? null }
     if (level === 2 && !n.id) name = '(no strength)'
-    if (level === 3) { const v = model.variants.get([...path, n.id].join('|')); score = v?.score ?? null; breakdown = v?.breakdown; name = v?.name || n.id }
+    if (level === 3) { const v = model.variants.get([...path, n.id].join('|')); score = v?.score ?? null; breakdown = v?.breakdown; name = v?.name || n.id; uid = v?.id ?? null }
     return {
-      id: n.id, name, size: sizeBy === 'units' ? n.cUnits : n.cSales,
+      id: n.id, uid, name, size: sizeBy === 'units' ? n.cUnits : n.cSales,
       sales: n.cSales, units: n.cUnits, salesPrev: n.cPrev, unitsPrev: n.cUnitsPrev,
       market: n.mSales, growthPct: g(n.cSales, n.cPrev), volumeGrowthPct: g(n.cUnits, n.cUnitsPrev),
       marketGrowthPct: g(n.mSales, n.mPrev),
@@ -216,6 +217,7 @@ const g = (cur, prev) => (prev > 0 ? ((cur - prev) / prev) * 100 : null)
 function nodeColumns(level, sizeBy, fmtSize, companyName) {
   const cols = [{ key: 'name', label: LEVELS[level], render: (r) => <><b>{r.name}</b>{r.sub && <div className="small muted">{r.sub}</div>}</>,
     search: (r) => `${r.name} ${r.sub || ''}` }]
+  if (level === 1 || level === 3) cols.push({ key: 'uid', label: level === 1 ? 'Product ID' : 'Variant ID', num: true, render: (r) => r.uid ?? '–' })
   if (level === 4) cols.push({ key: 'corp', label: 'Company', render: (r) => <>{r.corp}{r.client && <> <span className="badge strides">Strides</span></>}</> })
   cols.push(
     { key: 'sales', label: companyName ? `${companyName} sales` : 'Sales value', num: true, render: (r) => money(r.sales) },
@@ -341,6 +343,7 @@ function Treemap({ nodes, colorBy, level, onClick, fmtSize, comparable, company 
             <tr><td>Value growth</td><td>{comparable ? pct(tip.n.growthPct) : 'no earlier period'}</td></tr>
             <tr><td>Volume growth</td><td>{comparable ? pct(tip.n.volumeGrowthPct) : 'no earlier period'}</td></tr>
             <tr><td>{tip.n.shareLabel}</td><td>{share(tip.n.sharePct)}</td></tr>
+            {tip.n.uid && <tr><td>{level === 1 ? 'Product ID' : 'Variant ID'}</td><td>{tip.n.uid}</td></tr>}
             {!tip.n.leaf && <tr><td>Strides rank</td><td>{tip.n.rank ? `#${tip.n.rank} of ${tip.n.companies}` : `not present (${tip.n.companies} companies)`}</td></tr>}
             {!tip.n.leaf && tip.n.leader && <tr><td>Leader</td><td>{tip.n.leader}</td></tr>}
             {level !== 2 && <tr><td>{level === 4 ? 'Variant score' : 'Opportunity score'}</td><td>{tip.n.score === null ? '–' : tip.n.score.toFixed(1)}</td></tr>}
@@ -404,7 +407,7 @@ function StrengthTable({ rows, name, d }) {
 
 function GroupScore({ g, title, note }) {
   return <ScoreCard title={title} score={g.score} b={g.breakdown} note={note}
-                    facts={[['Market', money(g.market)], ['Market growth', pct(g.growthPct)], ['Volume', `${num(g.units)} units`],
+                    facts={[[g.level === 'PRODUCT' ? 'Product ID' : 'Variant ID', g.id ?? 'not yet assigned'], ['Market', money(g.market)], ['Market growth', pct(g.growthPct)], ['Volume', `${num(g.units)} units`],
                       ['Strides share', share(g.sharePct)], ['Strides rank', g.stridesRank ? `#${g.stridesRank} of ${g.companies}` : `not present (${g.companies} companies)`],
                       ['Leader', g.leader ? `${g.leader} (${share(g.leaderSharePct)})` : '–']]} />
 }

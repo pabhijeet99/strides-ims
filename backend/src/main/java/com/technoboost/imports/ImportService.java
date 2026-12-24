@@ -51,6 +51,7 @@ public class ImportService {
     private final NotificationService notifications;
     private final BatchContext batchContext;
     private final ApplicationEventPublisher events;
+    private final com.technoboost.market.ProductVariantRegistry variantIds;
 
     @Value("${app.import.storage-dir:./data/imports}")
     private String storageDir;
@@ -225,6 +226,9 @@ public class ImportService {
                         .addValue("now", now).addValue("id", batchId));
         history.recordAs("IMPORT_BATCH", batchId, "PUBLISH", Map.of("status", b.status()), Map.of("status", "PUBLISHED"),
                 null, approverName);
+        // New products and variants get ids; existing ones keep theirs.
+        int[] added = variantIds.register(batchId);
+        log.info("Batch {} published: {} new product ids, {} new variant ids", batchId, added[0], added[1]);
         batchContext.evict();
         notifications.notifyRole(Role.ROLE_ANALYST, "New market dataset published",
                 b.fileName() + " (" + b.periodLabel() + ") is now the current dataset", "SUCCESS", "/");
