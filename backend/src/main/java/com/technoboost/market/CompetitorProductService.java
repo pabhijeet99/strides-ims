@@ -42,6 +42,7 @@ public class CompetitorProductService {
     private final AnalyticsService analytics;
     private final NamedParameterJdbcTemplate jdbc;
     private final ProductVariantRegistry registry;
+    private final BatchContext batches;
 
     public record Sku(long skuId, String variantKey, String productKey, String ndc, String ndcLabel, String packDesc, long corpId,
                       String corp, boolean client, double sales, double salesPrev, double units, double unitsPrev) {
@@ -271,11 +272,14 @@ public class CompetitorProductService {
         Map<Long, SkuAttr> out = new HashMap<>();
         if (ids.isEmpty()) return out;
         jdbc.query("""
-                SELECT s.id, s.ndc_code, s.ndc_label, s.pack_desc, COALESCE(s.strength, '') AS strength, s.pack_size, s.pack_quantity,
+                SELECT s.id, s.ndc_code, s.ndc_label, s.pack_desc,
+                       COALESCE(CASE WHEN a.sku_id IS NULL THEN s.strength ELSE a.strength END, '') AS strength,
+                       COALESCE(a.pack_size, s.pack_size) AS pack_size, COALESCE(a.pack_quantity, s.pack_quantity) AS pack_quantity,
                        s.salt_id, sa.name AS salt
                 FROM md_sku s JOIN md_salt sa ON sa.id = s.salt_id
+                LEFT JOIN mkt_sku_batch_attr a ON a.sku_id = s.id AND a.batch_id = :batch
                 WHERE s.id IN (:ids)""",
-                new MapSqlParameterSource("ids", ids), rs -> {
+                new MapSqlParameterSource("ids", ids).addValue("batch", batches.current()), rs -> {
                     BigDecimal q = rs.getBigDecimal("pack_quantity");
                     out.put(rs.getLong("id"), new SkuAttr(rs.getString("ndc_code"), rs.getString("ndc_label"), rs.getString("pack_desc"),
                             rs.getString("strength"), packCode(rs.getInt("pack_size"), q), rs.getLong("salt_id"), rs.getString("salt"),

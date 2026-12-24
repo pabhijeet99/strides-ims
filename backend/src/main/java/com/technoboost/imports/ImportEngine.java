@@ -421,6 +421,7 @@ public class ImportEngine {
         List<Long> ids = rows.isEmpty() ? List.of()
                 : jdbc.queryForList("SELECT nextval('mkt_record_id_seq') FROM generate_series(1, ?)", Long.class, rows.size());
         List<Object[]> recordArgs = new ArrayList<>(rows.size());
+        Map<Long, Object[]> skuAttrArgs = new LinkedHashMap<>();
         List<Object[]> annualArgs = new ArrayList<>();
         List<Object[]> monthlyArgs = new ArrayList<>();
         List<Integer> years = layout.matYears();
@@ -480,6 +481,10 @@ public class ImportEngine {
                         new BigDecimal(r.d(Dim.PACK_QUANTITY)), r.d(Dim.RX_STATUS), productId, saltId, formId, familyId, actor, now);
             });
 
+            // This upload's own strength and pack for the SKU (the master keeps the first upload's values).
+            skuAttrArgs.putIfAbsent(skuId, new Object[]{batchId, skuId, r.d(Dim.STRENGTH), new BigDecimal(r.d(Dim.PACK_SIZE)).intValue(),
+                    new BigDecimal(r.d(Dim.PACK_QUANTITY))});
+
             String flags = r.issues.stream().map(Issue::rule).distinct().reduce((a, b) -> a + "," + b).orElse(null);
             recordArgs.add(new Object[]{id, batchId, r.rowNo, skuId, channelId, familyId, moleculeId, corpId, manufacturerId,
                     formId, superId, r.d(Dim.BRAND_GENERIC), truncate(r.mappingKey, 400), r.mappingDerived,
@@ -498,6 +503,8 @@ public class ImportEngine {
                 INSERT INTO mkt_record (id, batch_id, source_row_no, sku_id, channel_id, product_family_id, molecule_id,
                   corporation_id, manufacturer_id, dosage_form_id, super_channel_id, market_type, mapping_key,
                   mapping_derived, lifecycle_status, dq_flags) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", recordArgs);
+        batch("INSERT INTO mkt_sku_batch_attr (batch_id, sku_id, strength, pack_size, pack_quantity) VALUES (?,?,?,?,?)",
+                new ArrayList<>(skuAttrArgs.values()));
         batch("INSERT INTO mkt_annual_value (record_id, mat_year, sales_usd, units, eaches) VALUES (?,?,?,?,?)", annualArgs);
         batch("INSERT INTO mkt_monthly_value (record_id, period_month, sales_usd, units, eaches) VALUES (?,?,?,?,?)", monthlyArgs);
     }

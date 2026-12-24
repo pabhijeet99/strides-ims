@@ -12,7 +12,9 @@ import java.util.Map;
 /**
  * Stored product and variant ids (V5 migration). Product = molecule + dosage form; variant = product + strength +
  * Pack Size + Pack Quantity. On every publish, products and variants seen for the first time get a new id; existing
- * ones keep theirs. Nothing else is changed.
+ * ones keep theirs. A variant uses the upload's own strength and pack for each SKU (mkt_sku_batch_attr), falling back to the
+ * SKU master for uploads made before that was recorded, so an SKU whose details change in a new upload gets a new variant id.
+ * Nothing else is changed.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,8 +37,12 @@ public class ProductVariantRegistry {
         int variants = jdbc.update("""
                 INSERT INTO md_product_variant (dosage_product_id, strength, pack_size, pack_quantity, first_batch_id)
                 SELECT dp.id, k.strength, k.pack_size, k.pack_quantity, :b
-                FROM (SELECT DISTINCT r.product_family_id, r.dosage_form_id, COALESCE(s.strength, '') AS strength, s.pack_size, s.pack_quantity
-                      FROM mkt_record r JOIN md_sku s ON s.id = r.sku_id WHERE r.batch_id = :b) k
+                FROM (SELECT DISTINCT r.product_family_id, r.dosage_form_id,
+                             COALESCE(CASE WHEN a.sku_id IS NULL THEN s.strength ELSE a.strength END, '') AS strength,
+                             COALESCE(a.pack_size, s.pack_size) AS pack_size, COALESCE(a.pack_quantity, s.pack_quantity) AS pack_quantity
+                      FROM mkt_record r JOIN md_sku s ON s.id = r.sku_id
+                      LEFT JOIN mkt_sku_batch_attr a ON a.batch_id = r.batch_id AND a.sku_id = r.sku_id
+                      WHERE r.batch_id = :b) k
                 JOIN md_dosage_product dp ON dp.product_family_id = k.product_family_id AND dp.dosage_form_id = k.dosage_form_id
                 WHERE NOT EXISTS (SELECT 1 FROM md_product_variant x WHERE x.dosage_product_id = dp.id AND x.strength = k.strength
                                   AND x.pack_size = k.pack_size AND x.pack_quantity = k.pack_quantity)
