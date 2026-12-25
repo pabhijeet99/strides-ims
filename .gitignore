@@ -9,3 +9,4 @@ docs/screenshots/
 # Local IDE settings and import storage when the API runs from the project root
 .idea/
 /data/
+out/
