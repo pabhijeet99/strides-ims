@@ -1,8 +1,9 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/technoboost_dev?reWriteBatchedInserts=true
-    username: postgres
-    password: password
+    # Override per machine with env vars (IntelliJ run config or START-APP.bat), never commit real passwords.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/strides_ims_dev?reWriteBatchedInserts=true}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:root}
     driver-class-name: org.postgresql.Driver
 
   jpa:

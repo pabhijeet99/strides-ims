@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    # Override per machine with env vars (IntelliJ run config or START-APP.bat), never commit real passwords.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/strides_ims_dev?reWriteBatchedInserts=true}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+  flyway:
+    enabled: true
+
+app:
+  swagger:
+    public: true
+  import:
+    # The client workbook two folders above the starter pack; loaded once if no dataset exists.
+    bootstrap-file: ${IMPORT_BOOTSTRAP_FILE:../../../IQVIA_MAT Mar26.xlsx}
+  jwt:
+    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
