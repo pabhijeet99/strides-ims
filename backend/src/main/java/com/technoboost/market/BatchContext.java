@@ -23,6 +23,20 @@ public class BatchContext {
     private final Map<Long, List<Integer>> years = new ConcurrentHashMap<>();
     private final Map<Long, List<LocalDate>> months = new ConcurrentHashMap<>();
     private final Map<Long, Long> clientCorp = new ConcurrentHashMap<>();
+    /** Results of market queries for the current dataset (see MarketCube); cleared with everything else on evict(). */
+    private final Map<String, Object> queryCache = new ConcurrentHashMap<>();
+
+    /** Cached result of a market query, keyed by its SQL and parameters. Cleared when a dataset is published or master data changes. */
+    @SuppressWarnings("unchecked")
+    public <T> T cached(String key, java.util.function.Supplier<T> load) {
+        Object v = queryCache.get(key);
+        if (v == null) {
+            v = load.get();
+            if (queryCache.size() > 2000) queryCache.clear();
+            queryCache.put(key, v);
+        }
+        return (T) v;
+    }
 
     public Long currentOrNull() {
         Long c = current;
@@ -71,5 +85,6 @@ public class BatchContext {
         years.clear();
         months.clear();
         clientCorp.clear();
+        queryCache.clear();
     }
 }

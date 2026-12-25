@@ -149,8 +149,16 @@ public class MarketCube {
         String sql = "SELECT " + select + period + " AS p, COALESCE(SUM(v.sales_usd),0) AS s, COALESCE(SUM(v.units),0) AS u, "
                 + "COALESCE(SUM(v.eaches),0) AS e FROM mkt_record r JOIN " + valueTable + " ON v.record_id = r.id" + joins
                 + w.sql() + " GROUP BY " + group + period;
-        Map<String, Row> rows = new LinkedHashMap<>();
         MapSqlParameterSource params = w.params();
+        // Same query on the same dataset gives the same rows: serve repeats from memory (cleared on publish and master data changes).
+        StringBuilder key = new StringBuilder(sql);
+        for (String n : new java.util.TreeSet<>(java.util.Arrays.asList(params.getParameterNames()))) key.append('\u0001').append(n).append('=').append(params.getValue(n));
+        List<Row> cached = batchContext.cached(key.toString(), () -> load(sql, params, monthly, dims));
+        return new ArrayList<>(cached);
+    }
+
+    private List<Row> load(String sql, MapSqlParameterSource params, boolean monthly, Dim... dims) {
+        Map<String, Row> rows = new LinkedHashMap<>();
         jdbc.query(sql, params, rs -> {
             StringBuilder key = new StringBuilder();
             for (int i = 0; i < dims.length; i++) key.append(rs.getString("id" + i)).append('|').append(rs.getString("lb" + i)).append('|');

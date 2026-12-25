@@ -266,7 +266,7 @@ public class MasterDataService {
             }
             default -> throw new BadRequestException("Unsupported request type " + requestType);
         }
-        if ("corporations".equals(type) || "product-families".equals(type)) batchContext.evict();
+        batchContext.evict();
     }
 
     private void insert(Entity e, Map<String, Object> values, String actor) {
