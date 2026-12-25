@@ -1,5 +1,10 @@
-# Datasource comes from Testcontainers via @ServiceConnection -- no URL here.
+# Tests run against a local PostgreSQL database (no Docker needed).
+# Create it once: CREATE DATABASE strides_ims_test;  Override with env vars per machine.
 spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/strides_ims_test}
+    username: ${TEST_DB_USERNAME:postgres}
+    password: ${TEST_DB_PASSWORD:root}
   jpa:
     hibernate:
       ddl-auto: validate
