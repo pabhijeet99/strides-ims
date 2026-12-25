@@ -1,4 +1,15 @@
 spring:
+  # url, username and password come from AWS Secrets Manager (SecretsManagerInitializer).
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: Strides-HikariPool
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+      max-lifetime: 1800000
+
   jpa:
     hibernate:
       ddl-auto: validate
@@ -10,13 +21,6 @@ spring:
 
 aws:
   secretsmanager:
-    secret-name: ${AWS_SECRET_NAME:prod/technoboost/db}
+    # One JSON secret: database credentials plus optional JWT_SECRET, CORS_ALLOWED_ORIGINS, AI keys.
+    secret-name: ${AWS_SECRET_NAME:stride-ims-b2-db}
     region: ${AWS_REGION:ap-south-1}
-
-  datasource:
-    hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
-      idle-timeout: 300000
-      connection-timeout: 20000
-      max-lifetime: 1800000

@@ -40,7 +40,7 @@ All secrets come from environment variables; nothing secret is committed.
 |---|---|---|
 | `SPRING_PROFILES_ACTIVE` | yes in production (`prod`) | `dev` seeds demo users and auto-imports the workbook; `prod` does neither |
 | `JWT_SECRET` | yes in production | HMAC key (≥ 256 bits, hex). The prod profile has no default and will not start without it |
-| `AWS_SECRET_NAME`, `AWS_REGION` | prod (starter default) | Database credentials from AWS Secrets Manager (starter pack). Replace `DatabaseConfig` if another vault is used |
+| `AWS_SECRET_NAME`, `AWS_REGION` | prod | One JSON secret in AWS Secrets Manager, loaded at startup by `SecretsManagerInitializer`. Required: `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD` (or the RDS-managed `host`, `port`, `dbname`, `username`, `password`). Optional, used instead of env vars when present: `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, `IMPORT_STORAGE_DIR`, `AI_PROVIDER` and the AI keys. AWS credentials come from the instance/task role |
 | `CORS_ALLOWED_ORIGINS` | yes when the UI is on another origin | Comma-separated list, e.g. `https://smi.strides.example` |
 | `IMPORT_STORAGE_DIR` | recommended | Folder for uploaded workbooks (backed up, not web-served) |
 | `AI_PROVIDER` | no | `anthropic` (default), `openai` or `azure-openai` |
