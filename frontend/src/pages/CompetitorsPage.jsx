@@ -181,7 +181,7 @@ export default function CompetitorsPage() {
           <DataGrid fill rows={corps.data} initialSort={{ key: 'sales', desc: true }} onRowClick={(r) => nav(`/competitors/${r.id}`)}
                     rowClass={(r) => (r.client ? 'client' : '')} searchPlaceholder="Search corporations…"
                     columns={[
-                      { key: 'rank', label: '#', num: true },
+                      { key: 'rank', label: '#', num: true, sortValue: (r) => r.rank || 9999, render: (r) => (r.rank ? r.rank : '–') },
                       { key: 'name', label: 'Corporation', render: (r) => <>{r.name}{r.client && <> <span className="badge strides">Strides</span></>}</> },
                       { key: 'sales', label: 'Sales', num: true, render: (r) => money(r.sales) },
                       { key: 'growthPct', label: 'Growth', num: true, render: (r) => <Delta v={r.growthPct} /> },

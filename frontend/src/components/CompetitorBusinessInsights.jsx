@@ -22,17 +22,6 @@ const STATUS = {
   MONITORING: ['Monitoring area', 'The loaded data cannot support this insight; shown as an area to monitor, not a conclusion'],
 }
 
-/** Planned market intelligence capabilities: shown as future scope only, nothing is connected. */
-const FUTURE = [
-  ['Patent expiries', 'Loss of exclusivity dates that open new generic markets.'],
-  ['Drug shortages', 'FDA and ASHP shortage lists where reliable supply wins business.'],
-  ['Regulatory approvals', 'New ANDA approvals that signal future competitors.'],
-  ['Competitor launches', 'New product launches by competitors in Strides molecules.'],
-  ['Channel analysis', 'Competitive position by channel (retail, mail, hospital, long-term care).'],
-  ['Customer dependency', 'Concentration of sales in key wholesalers and buying groups.'],
-  ['Pricing policies', 'Policy and reimbursement changes that affect generic prices.'],
-]
-
 export default function CompetitorBusinessInsights({ filter }) {
   const nav = useNavigate()
   const [cat, setCat] = useState('ALL')
@@ -75,15 +64,6 @@ export default function CompetitorBusinessInsights({ filter }) {
           ))}
         </>
       )}
-      <section>
-        <h3 className="cbi-h cbi-future">Future scope: market intelligence</h3>
-        <p className="small muted" style={{ margin: '0 0 8px' }}>Planned capabilities. Not connected in this version; no external data is fetched.</p>
-        <div className="cbi-grid cbi-grid-sm">
-          {FUTURE.map(([t, d]) => (
-            <div key={t} className="cbi-card cbi-planned"><div className="cbi-top"><b>{t}</b><span className="cbi-status">Planned</span></div><div className="small muted">{d}</div></div>
-          ))}
-        </div>
-      </section>
     </div>
   )
 }

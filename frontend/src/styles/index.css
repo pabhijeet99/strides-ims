@@ -513,14 +513,12 @@ table.data.compact td > div { white-space: normal; }
   border-left: 4px solid var(--cbi-c); border-radius: var(--radius-sm); font: inherit; color: var(--text-secondary); cursor: pointer; text-align: left; }
 .cbi-sum.on { box-shadow: 0 0 0 2px var(--cbi-c) inset; }
 .cbi-sum-n { font-size: 22px; font-weight: 700; color: var(--cbi-c); min-width: 28px; }
-.cbi-obs { --cbi-c: var(--cbi-obs); } .cbi-opp { --cbi-c: var(--cbi-opp); } .cbi-risk { --cbi-c: var(--cbi-risk); } .cbi-future { --cbi-c: var(--text-muted); }
+.cbi-obs { --cbi-c: var(--cbi-obs); } .cbi-opp { --cbi-c: var(--cbi-opp); } .cbi-risk { --cbi-c: var(--cbi-risk); }
 .cbi-h { font-size: 13.5px; margin: 16px 0 8px; padding-left: 8px; border-left: 4px solid var(--cbi-c); color: var(--text-primary); }
 .cbi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
-.cbi-grid-sm { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .cbi-card { background: var(--surface-1); border: 1px solid var(--border); border-top: 3px solid var(--cbi-c, var(--border-strong));
   border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow-1); }
 .cbi-card.cbi-muted { opacity: .78; }
-.cbi-planned { border-top: 3px dashed var(--border-strong); background: var(--surface-2); }
 .cbi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .cbi-title { font-size: 13.5px; color: var(--text-primary); }
 .cbi-status { font-size: 10.5px; white-space: nowrap; padding: 2px 7px; border-radius: 10px; background: var(--surface-3); color: var(--text-secondary); }

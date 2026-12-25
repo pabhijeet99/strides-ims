@@ -24,7 +24,7 @@ export default function CompetitorPage() {
         <div className="kpis">
           <Kpi icon="$" label="Sales (MAT)" value={money(c.sales)} delta={c.growthPct} deltaLabel="YoY" />
           <Kpi icon="%" label="Market share" value={share(c.sharePct)} delta={c.shareChangePp} deltaFormat={pp} />
-          <Kpi icon="#" label="Rank" value={`#${c.rank}`} />
+          <Kpi icon="#" label="Rank" value={c.rank ? `#${c.rank}` : '–'} hint={c.rank ? undefined : 'No sales in this period'} />
           <Kpi icon="▦" label="Families" value={c.families} hint={c.client ? undefined : `${c.overlapFamilies} shared with Strides`} />
           <Kpi icon="◆" label="Sales in Strides families" value={money(c.salesInClientFamilies)} />
         </div>
